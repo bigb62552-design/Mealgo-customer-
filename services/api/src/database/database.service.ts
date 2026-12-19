@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, QueryResultRow } from 'pg';
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
@@ -21,6 +21,14 @@ export class DatabaseService implements OnModuleDestroy {
 
   async ping(): Promise<void> {
     await this.pool.query('SELECT 1');
+  }
+
+  async query<T extends QueryResultRow = QueryResultRow>(
+    sql: string,
+    parameters: unknown[] = [],
+  ): Promise<T[]> {
+    const result = await this.pool.query<T>(sql, parameters as any[]);
+    return result.rows;
   }
 
   async onModuleDestroy(): Promise<void> {
