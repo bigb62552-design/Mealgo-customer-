@@ -3,6 +3,7 @@
 ## Implemented
 - `OtpService` generates six-digit codes and stores no plaintext OTP; it uses a dedicated HMAC secret and constant-time comparison helper.
 - `OtpChallengeService` persists HMAC-only challenges, expires them after five minutes, increments failed attempts atomically, and consumes a successful challenge once.
+- Automated service tests cover rate-limit-before-write ordering, HMAC-only persistence, failed OTP attempts, unavailable/expired challenge rejection, and concurrent single-use update behavior. Run them with `npm run build && npm run test:auth` from `services/api`.
 - `OtpRateLimitService` applies atomic hourly limits (5 requests per destination, 10 per client IP) using keyed digests; raw destination/IP values are not stored in the rate-limit table. Configure `OTP_RATE_LIMIT_HMAC_SECRET` separately from the OTP hash key.
 - OTP challenge storage is defined by database migration 002; rate-limit storage is defined by migration 007. Migration 008 adds `cleanup_expired_auth_records()`: schedule it from a trusted maintenance job to remove challenges older than the 24-hour retention window and rate-limit keys older than 48 hours. HTTP endpoints and SMS/email delivery are not yet implemented. Rate limits use fixed hourly windows, so requests near an hour boundary may fall into adjacent windows.
 - `AccessTokenService` issues short-lived (15-minute) HS256 access tokens after a trusted authentication flow has verified the account.
