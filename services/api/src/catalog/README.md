@@ -14,8 +14,12 @@ Meal search supports:
 - `page`: positive page number; defaults to 1.
 - `limit`: positive page size; defaults to 20 and is capped at 50.
 
-The API uses parameterized SQL for user-provided filters. Results include merchant and branch labels and prices in TZS.
+The API uses parameterized SQL for user-provided filters. Results include merchant and branch labels and prices in TZS. The response includes `items`, `page`, `limit`, `total`, and `totalPages`. Total count is queried separately from the page data, so it remains correct when a requested page has no rows.
+
+## Database
+
+Apply migrations 001 through 004 in numerical order. Migration 004 adds indexes for branch availability, category filtering, and newest-first catalogue sorting. The database must be populated with category, merchant, branch, and meal records before these endpoints return useful catalogue data.
 
 ## Important
 
-This module does not implement authentication, customer-specific location ranking, distance-based delivery availability, or merchant authorization. Those are separate slices and must be added before production use. The database must be migrated and populated with category, merchant, branch, and meal records before these endpoints return useful catalogue data.
+This module is read-only. It does not implement authentication, customer-specific location ranking, distance-based delivery availability, or merchant authorization. These endpoints are a development foundation and should be protected/rate-limited and extended with delivery-zone rules before production use.
