@@ -22,7 +22,7 @@ class _AppShellState extends State<AppShell> {
       HomeScreen(cartStore: widget.cartStore, onSearch: () => setState(() => index = 1)),
       SearchScreen(cartStore: widget.cartStore),
       CartScreen(cartStore: widget.cartStore),
-      const ProfileScreen(),
+      ProfileScreen(cartStore: widget.cartStore),
     ];
     return AnimatedBuilder(
       animation: widget.cartStore,
