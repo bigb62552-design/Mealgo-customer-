@@ -12,7 +12,7 @@ export class SmsDeliveryService {
     const senderId = process.env.AT_SENDER_ID?.trim();
     if (!username || !apiKey) throw new ServiceUnavailableException('Africa\'s Talking SMS is not configured');
     if (environment !== 'sandbox' && environment !== 'production') throw new ServiceUnavailableException('Invalid Africa\'s Talking environment');
-    if (!/^\\+[1-9]\\d{7,14}$/.test(destination)) throw new ServiceUnavailableException('SMS destination must be E.164');
+    if (!/^\+[1-9]\d{7,14}$/.test(destination)) throw new ServiceUnavailableException('SMS destination must be E.164');
     const endpoint = environment === 'production' ? 'https://api.africastalking.com/version1/messaging' : 'https://api.sandbox.africastalking.com/version1/messaging';
     const form = new URLSearchParams({ username, to: destination, message: 'Your MealGo verification code is ' + code + '. It expires in 5 minutes. Do not share it.' });
     if (senderId) form.set('from', senderId);
