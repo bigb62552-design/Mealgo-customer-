@@ -53,8 +53,13 @@ export class CustomersService {
   }
   async addAddress(id: string, dto: CreateAddressDto) {
     this.coordinates(dto.latitude, dto.longitude);
-    const rows = await this.db.query('INSERT INTO customer_addresses (customer_id,label,recipient_name,recipient_phone,address_text,landmark,latitude,longitude,is_default) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOT EXISTS (SELECT 1 FROM customer_addresses WHERE customer_id=$1 AND is_default=true)) RETURNING id,label,recipient_name AS "recipientName",recipient_phone AS "recipientPhone",address_text AS "addressText",landmark,latitude,longitude,is_default AS "isDefault"', [id,dto.label.trim(),dto.recipientName.trim(),dto.recipientPhone,dto.addressText.trim(),dto.landmark?.trim() || null,dto.latitude ?? null,dto.longitude ?? null]);
-    return { data: rows[0] };
+    const address = await this.db.transaction(async client => {
+      // Serialize address creation per customer so concurrent first inserts cannot race.
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [id]);
+      const result = await client.query('INSERT INTO customer_addresses (customer_id,label,recipient_name,recipient_phone,address_text,landmark,latitude,longitude,is_default) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOT EXISTS (SELECT 1 FROM customer_addresses WHERE customer_id=$1 AND is_default=true)) RETURNING id,label,recipient_name AS "recipientName",recipient_phone AS "recipientPhone",address_text AS "addressText",landmark,latitude,longitude,is_default AS "isDefault"', [id,dto.label.trim(),dto.recipientName.trim(),dto.recipientPhone,dto.addressText.trim(),dto.landmark?.trim() || null,dto.latitude ?? null,dto.longitude ?? null]);
+      return result.rows[0];
+    });
+    return { data: address };
   }
   async updateAddress(id: string, addressId: string, dto: UpdateAddressDto) {
     this.uuid(addressId);
@@ -82,9 +87,15 @@ export class CustomersService {
   }
   async deleteAddress(id: string, addressId: string) {
     this.uuid(addressId);
-    const rows = await this.db.query('DELETE FROM customer_addresses WHERE customer_id=$1 AND id=$2 RETURNING id', [id,addressId]);
-    if (!rows[0]) throw new NotFoundException('Address not found');
-    return { data: { id: rows[0].id, deleted: true } };
+    const deleted = await this.db.transaction(async client => {
+      const result = await client.query('DELETE FROM customer_addresses WHERE customer_id=$1 AND id=$2 RETURNING id,is_default AS "isDefault"', [id,addressId]);
+      if (!result.rows[0]) throw new NotFoundException('Address not found');
+      if (result.rows[0].isDefault) {
+        await client.query('UPDATE customer_addresses SET is_default=true WHERE id=(SELECT id FROM customer_addresses WHERE customer_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1)', [id]);
+      }
+      return result.rows[0];
+    });
+    return { data: { id: deleted.id, deleted: true } };
   }
   private coordinates(lat?: number, lon?: number) {
     if ((lat === undefined) !== (lon === undefined)) throw new ConflictException('Latitude and longitude must be provided together');
