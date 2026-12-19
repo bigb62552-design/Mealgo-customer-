@@ -25,43 +25,31 @@ export class OtpChallengeService {
   async create(input: NewOtpChallenge): Promise<{ challengeId: string; code: string }> {
     const challengeId = randomUUID();
     const code = this.otp.generate();
-    const codeHash = this.otp.hash(challengeId, code);
-
-    await this.database.query(
-      `INSERT INTO auth_otp_challenges
-        (id, account_id, destination, purpose, otp_hash, expires_at)
-       VALUES ($1, $2, $3, $4, $5, now() + interval '5 minutes')`,
-      [challengeId, input.accountId ?? null, input.destination, input.purpose, codeHash],
+    const challenges = await this.database.query(
+      `SELECT otp_hash
+       FROM auth_otp_challenges
+       WHERE id = $1
+         AND consumed_at IS NULL
+         AND expires_at > now()
+         AND attempts < max_attempts`,
+      [challengeId],
     );
+    if (challenges.length !== 1) return false;
 
-    return { challengeId, code };
-  }
-
-  /**
-   * Atomically increments failed attempts or consumes a matching challenge.
-   * A successful challenge can only be consumed once.
-   */
-  async verify(challengeId: string, code: string): Promise<boolean> {
-    if (
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId) ||
-      !/^\d{6}$/.test(code)
-    ) {
-      return false;
-    }
-
-    const codeHash = this.otp.hash(challengeId, code);
-    const rows = await this.database.query(
+    // Compare hashes in constant time in the application process.
+    const matches = this.otp.verify(challengeId, code, String(challenges[0].otp_hash));
+    const updated = await this.database.query(
       `UPDATE auth_otp_challenges
        SET attempts = attempts + 1,
-           consumed_at = CASE WHEN otp_hash = $2 THEN now() ELSE consumed_at END
+           consumed_at = CASE WHEN $2 THEN now() ELSE consumed_at END
        WHERE id = $1
          AND consumed_at IS NULL
          AND expires_at > now()
          AND attempts < max_attempts
-       RETURNING (otp_hash = $2) AS verified`,
-      [challengeId, codeHash],
+       RETURNING consumed_at IS NOT NULL AS consumed`,
+      [challengeId, matches],
     );
 
-    return rows.length === 1 && rows[0].verified === true;
+    return matches && updated.length === 1 && updated[0].consumed === true;
   }
 }
