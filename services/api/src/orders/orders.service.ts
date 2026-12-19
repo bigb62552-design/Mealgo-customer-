@@ -27,9 +27,9 @@ export class OrdersService {
       const meals = await client.query<{ id: string; name: string; price_tzs: string; branch_id: string }>(
         "SELECT m.id, m.name, m.price_tzs::text, m.branch_id " +
         "FROM meals m JOIN merchant_branches b ON b.id = m.branch_id " +
-        "" +
+        "JOIN merchants merchant ON merchant.id = b.merchant_id " +
         "WHERE m.id = ANY($1::uuid[]) AND m.branch_id = $2 " +
-        "AND m.is_available = true AND b.is_open = true FOR SHARE OF m, b",
+        "AND m.is_available = true AND b.is_open = true AND merchant.verification_status = 'approved' FOR SHARE OF m, b",
         [[...quantities.keys()], input.branchId],
       );
       if (meals.length !== quantities.size) {
