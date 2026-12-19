@@ -289,7 +289,8 @@ At the time this specification is added:
 - Customer Flutter prototype, initial catalogue API integration, database foundation, documentation and demo seed exist in the repository.
 - Several Customer destinations are preview/placeholder screens; they are not complete workflows.
 - Backend authentication, real payment processing, order lifecycle, production dispatch, real-time tracking and notification delivery are not yet complete.
-- Merchant App, Rider App and Admin Dashboard are not yet implemented as complete products.
+- Merchant App now has an initial Flutter foundation: dashboard, demo order inbox with local preview transitions, sample menu and settings entry points. It is not a complete product and is not connected to live merchant services.
+- Rider App and Admin Dashboard are not yet implemented as application foundations.
 - Demo catalog SQL has been committed but must be run against a database to verify it.
 - CI must be checked for a completed successful run; a queued run is not a passing test.
 
