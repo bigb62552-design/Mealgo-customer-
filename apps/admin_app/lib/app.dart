@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/admin_shell.dart';
+import 'screens/admin_auth_gate.dart';
 
 class MealGoAdminApp extends StatelessWidget {
   const MealGoAdminApp({super.key});
@@ -13,6 +13,6 @@ class MealGoAdminApp extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE85D4A)),
       scaffoldBackgroundColor: const Color(0xFFFFF9F1),
     ),
-    home: const AdminShell(),
+    home: const AdminAuthGate(),
   );
 }
