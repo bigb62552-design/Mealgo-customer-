@@ -62,8 +62,8 @@ export class CatalogService {
        FROM merchants br
        JOIN merchant_branches b ON b.merchant_id = br.id AND b.is_open = true
        LEFT JOIN meals m ON m.branch_id = b.id AND m.is_available = true
-       GROUP BY br.id, br.display_name, br.logo_url
        WHERE br.verification_status = 'approved'
+       GROUP BY br.id, br.display_name, br.logo_url
        HAVING COUNT(m.id) > 0
        ORDER BY br.display_name ASC
        LIMIT $1`,
