@@ -1,76 +1,17 @@
 import 'package:flutter/material.dart';
-
-class AdminShell extends StatefulWidget {
-  const AdminShell({super.key});
-
-  @override
-  State<AdminShell> createState() => _AdminShellState();
-}
-
-class _AdminShellState extends State<AdminShell> {
-  int index = 0;
-  static const titles = ['Overview', 'Orders', 'Approvals', 'Finance', 'Settings'];
-
-  @override
-  Widget build(BuildContext context) {
-    final icons = [Icons.dashboard_outlined, Icons.receipt_long, Icons.verified_user_outlined, Icons.payments_outlined, Icons.settings_outlined];
-    return Scaffold(
-      appBar: AppBar(title: Text('MealGo Admin · ${titles[index]}')),
-      body: IndexedStack(index: index, children: const [
-        _Overview(), _Orders(), _Approvals(), _Finance(), _Settings(),
-      ]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (value) => setState(() => index = value),
-        destinations: List.generate(titles.length, (i) => NavigationDestination(icon: Icon(icons[i]), label: titles[i])),
-      ),
-    );
-  }
-}
-
-class _Overview extends StatelessWidget {
-  const _Overview();
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: const [
-    Text('Platform overview', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
-    Text('Sample dashboard only. No live customer or financial data.'),
-    SizedBox(height: 16),
-    Row(children: [Expanded(child: _Metric('Orders today', '0')), SizedBox(width: 10), Expanded(child: _Metric('Active riders', '0'))]),
-    Row(children: [Expanded(child: _Metric('Merchants', '0')), SizedBox(width: 10), Expanded(child: _Metric('Open issues', '0'))]),
-    Card(child: ListTile(leading: Icon(Icons.health_and_safety), title: Text('System status'), subtitle: Text('Connect monitoring and API health checks for live status.'))),
-  ]);
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value);
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label), Text(value, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold))])));
-}
-
-class _Orders extends StatelessWidget {
-  const _Orders();
-  @override
-  Widget build(BuildContext context) => const _Placeholder(title: 'Order operations', detail: 'Search, inspect, refund and intervene in orders after secure admin APIs are implemented.');
-}
-class _Approvals extends StatelessWidget {
-  const _Approvals();
-  @override
-  Widget build(BuildContext context) => const _Placeholder(title: 'Merchant & rider approvals', detail: 'Review business documents, rider verification and approval history.');
-}
-class _Finance extends StatelessWidget {
-  const _Finance();
-  @override
-  Widget build(BuildContext context) => const _Placeholder(title: 'Finance & reconciliation', detail: 'Review settlements, wallet ledger, payment callbacks and refunds. No live money data is shown.');
-}
-class _Settings extends StatelessWidget {
-  const _Settings();
-  @override
-  Widget build(BuildContext context) => const _Placeholder(title: 'Administration settings', detail: 'Role permissions, audit log, service configuration and support queues.');
-}
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.title, required this.detail});
-  final String title, detail;
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)), const SizedBox(height: 12), Card(child: Padding(padding: const EdgeInsets.all(18), child: Text(detail))), const SizedBox(height: 8), const Text('Module placeholder — not connected to production services.')]);
-}
+import '../services/admin_api.dart';
+class AdminShell extends StatefulWidget{const AdminShell({super.key});@override State<AdminShell> createState()=>_AdminShellState();}
+class _AdminShellState extends State<AdminShell>{int index=0;static const titles=['Overview','Orders','Approvals','Finance','Settings'];final icons=[Icons.dashboard_outlined,Icons.receipt_long,Icons.verified_user_outlined,Icons.payments_outlined,Icons.settings_outlined];
+@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('MealGo Admin · ${titles[index]}'),actions:[IconButton(tooltip:'Sign out',onPressed:()async{await AdminApi.instance.signOut();if(mounted)setState((){});},icon:const Icon(Icons.logout))]),body:IndexedStack(index:index,children:const [_Overview(),_Orders(),_Approvals(),_Finance(),_Settings()]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v),destinations:List.generate(titles.length,(i)=>NavigationDestination(icon:Icon(icons[i]),label:titles[i]))));}
+class _Overview extends StatefulWidget{const _Overview();@override State<_Overview> createState()=>_OverviewState();}
+class _OverviewState extends State<_Overview>{late Future<Map<String,dynamic>> future;@override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/overview');}
+@override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return _Error(s.error.toString(),()=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')));final d=(s.data?['data'] as Map<String,dynamic>?)??{};return RefreshIndicator(onRefresh:()async=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')),child:ListView(padding:const EdgeInsets.all(18),children:[const Text('Live platform overview',style:TextStyle(fontSize:25,fontWeight:FontWeight.bold)),const SizedBox(height:16),Wrap(spacing:10,runSpacing:10,children:[_Metric('Customers','${d['customers']??0}'),_Metric('Merchants','${d['merchants']??0}'),_Metric('Riders','${d['riders']??0}'),_Metric('Active orders','${d['activeOrders']??0}'),_Metric('Orders last 24h','${d['ordersLast24Hours']??0}'),_Metric('Delivered today','TSh ${d['deliveredValueToday']??0}')]) ]));});}
+class _Metric extends StatelessWidget{const _Metric(this.label,this.value);final String label,value;@override Widget build(BuildContext context)=>SizedBox(width:MediaQuery.sizeOf(context).width/2-24,child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(label),const SizedBox(height:8),Text(value,style:const TextStyle(fontSize:23,fontWeight:FontWeight.bold))]))));}
+class _Orders extends StatefulWidget{const _Orders();@override State<_Orders> createState()=>_OrdersState();}
+class _OrdersState extends State<_Orders>{late Future<Map<String,dynamic>> future;@override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/orders');}
+@override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return _Error(s.error.toString(),()=>setState(()=>future=AdminApi.instance.get('/admin/me/orders')));final rows=((s.data?['data'] as List?)??[]).cast<Map<String,dynamic>>();return RefreshIndicator(onRefresh:()async=>setState(()=>future=AdminApi.instance.get('/admin/me/orders')),child:ListView(padding:const EdgeInsets.all(16),children:[const Text('Live platform orders',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),...rows.map((o)=>Card(child:ListTile(title:Text(o['orderNumber']?.toString()??o['id']?.toString()??'Order'),subtitle:Text('${o['customerName']??'Customer'} • ${o['merchantName']??'Merchant'} • ${o['status']??''}'),trailing:Text('TSh ${o['totalTzs']??0}'))))]));});}
+class _Approvals extends StatelessWidget{const _Approvals();@override Widget build(BuildContext context)=>const _Info(title:'Verification queue',detail:'API currently exposes secure verification decision endpoints but does not yet expose pending merchant/rider application lists or document review. This screen intentionally does not invent applicants or show demo records.');}
+class _Finance extends StatelessWidget{const _Finance();@override Widget build(BuildContext context)=>const _Info(title:'Finance & reconciliation',detail:'No payment provider, settlement ledger or refund API is connected yet. Financial figures are intentionally not fabricated.');}
+class _Settings extends StatelessWidget{const _Settings();@override Widget build(BuildContext context)=>const _Info(title:'Administration settings',detail:'Admin session is authenticated. Role management, audit-log browsing and operational configuration endpoints are still to be implemented.');}
+class _Info extends StatelessWidget{const _Info({required this.title,required this.detail});final String title,detail;@override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(title,style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),Card(child:Padding(padding:const EdgeInsets.all(18),child:Text(detail))) ]);}
+class _Error extends StatelessWidget{const _Error(this.message,this.retry);final String message;final VoidCallback retry;@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(message,textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:retry,child:const Text('Retry'))])));}
