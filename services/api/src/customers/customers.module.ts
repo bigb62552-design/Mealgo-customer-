@@ -100,9 +100,12 @@ export class CustomersService {
   }
   async defaultAddress(id: string, addressId: string) {
     this.uuid(addressId);
-    const rows = await this.db.query('UPDATE customer_addresses SET is_default = (id = $2::uuid) WHERE customer_id=$1 RETURNING id,label,is_default AS "isDefault"', [id,addressId]);
-    const selected = rows.find(row => row.id === addressId);
-    if (!selected) throw new NotFoundException('Address not found');
+    const selected = await this.db.transaction(async client => {
+      await client.query('UPDATE customer_addresses SET is_default=false WHERE customer_id=$1 AND is_default=true', [id]);
+      const result = await client.query('UPDATE customer_addresses SET is_default=true WHERE customer_id=$1 AND id=$2::uuid RETURNING id,label,is_default AS "isDefault"', [id,addressId]);
+      if (!result.rows[0]) throw new NotFoundException('Address not found');
+      return result.rows[0];
+    });
     return { data: selected };
   }
   async deleteAddress(id: string, addressId: string) {
