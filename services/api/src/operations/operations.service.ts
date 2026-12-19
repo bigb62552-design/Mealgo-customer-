@@ -26,6 +26,7 @@ export class OperationsService {
   }
 
   async merchantOrderDetail(user: AuthenticatedAccount, orderId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Order not found');
     const rows = await this.db.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.status,
               o.total_tzs AS "totalTzs", o.delivery_address_snapshot AS "deliveryAddress",
@@ -44,6 +45,7 @@ export class OperationsService {
   }
 
   async merchantTransition(user: AuthenticatedAccount, orderId: string, action: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Order not found');
     const transitions: Record<string, string> = {
       accept: 'accepted', prepare: 'preparing', ready: 'ready_for_pickup',
       reject: 'rejected', confirm: 'confirmed',
@@ -69,7 +71,9 @@ export class OperationsService {
     });
   }
 
-  async riderAvailableOrders() {
+  async riderAvailableOrders(user: AuthenticatedAccount) {
+    const profile = await this.db.query(\"SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true\", [user.id]);
+    if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
     return { data: await this.db.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
               b.name AS "branchName", b.address_text AS "pickupAddress",
@@ -93,6 +97,7 @@ export class OperationsService {
   }
 
   async riderClaim(user: AuthenticatedAccount, orderId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Order not found');
     return this.db.transaction(async (client) => {
       const profile = await client.query(
         "SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true FOR UPDATE",
@@ -112,6 +117,7 @@ export class OperationsService {
   }
 
   async riderCompleteStep(user: AuthenticatedAccount, orderId: string, action: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Order not found');
     const next = action === 'pickup' ? 'picked_up' : action === 'deliver' ? 'delivered' : null;
     if (!next) throw new BadRequestException('Unsupported rider action');
     return this.db.transaction(async (client) => {
@@ -204,6 +210,7 @@ export class OperationsService {
   }
 
   async customerTrackOrder(customerId: string, orderId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Trackable order not found');
     const rows = await this.db.query(
       `SELECT o.id AS "orderId", o.status, l.latitude, l.longitude,
               l.accuracy_meters AS "accuracyMeters", l.recorded_at AS "recordedAt"
