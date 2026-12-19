@@ -29,3 +29,21 @@ jobs:
       - name: Test Merchant App
         working-directory: apps/merchant_app
         run: flutter test
+      - name: Install Rider App dependencies
+        working-directory: apps/rider_app
+        run: flutter pub get
+      - name: Analyze Rider App
+        working-directory: apps/rider_app
+        run: flutter analyze --no-fatal-infos
+      - name: Test Rider App
+        working-directory: apps/rider_app
+        run: flutter test
+      - name: Install Admin App dependencies
+        working-directory: apps/admin_app
+        run: flutter pub get
+      - name: Analyze Admin App
+        working-directory: apps/admin_app
+        run: flutter analyze --no-fatal-infos
+      - name: Test Admin App
+        working-directory: apps/admin_app
+        run: flutter test
