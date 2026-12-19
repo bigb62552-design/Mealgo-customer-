@@ -1,50 +1,26 @@
-# MealGo API Service — Implementation Plan
+# MealGo API Service
 
-This folder reserves the shared backend service boundary. No production server code is present yet.
+NestJS API foundation shared by MealGo Customer, Merchant, Rider and Admin applications.
 
-## Proposed stack
-- Node.js LTS + TypeScript
-- NestJS modules and controllers
-- PostgreSQL with migration-managed schema
-- Redis for caching and job coordination when needed
-- OpenAPI/Swagger for API documentation
-- Docker for repeatable local and deployment environments
+## Current implementation
+- PostgreSQL connection pool and health check.
+- Catalogue read endpoints for categories, merchants and meals.
+- Global request throttling: 60 requests per IP per 60 seconds (baseline; tune behind a trusted proxy).
+- Helmet HTTP security headers.
+- Global DTO validation: unknown fields are rejected and supported fields are transformed.
+- CORS uses explicit origins from `CORS_ORIGINS`. In production, configure the exact trusted web origins; the development localhost default is not used.
+- Docker Compose for local PostgreSQL and API development.
 
-## Planned modules
-- auth
-- accounts
-- customers
-- merchants
-- catalog
-- cart-pricing
-- orders
-- payments
-- dispatch
-- notifications
-- support
-- admin
-- audit
+## Run locally
+1. Copy `.env.example` to `.env` and set a strong local database password.
+2. Start PostgreSQL using the repository root `docker-compose.yml`.
+3. Apply migrations in numeric order: `001` through `006`.
+4. Install dependencies with `npm install`.
+5. Run `npm run start:dev`.
 
-## Minimum implementation order
-1. Create NestJS app, environment validation and health endpoint.
-2. Configure PostgreSQL and migrations.
-3. Implement authentication and role-based authorization.
-4. Implement merchant branches, categories and meals.
-5. Implement transactional order creation and order status history.
-6. Implement payment adapter interface and sandbox provider integration.
-7. Implement merchant and rider operations.
-8. Add notification worker, observability, backup and deployment.
+## Security status and limitations
+This is not yet production-ready authentication. OTP challenge storage exists in the database, but there is no OTP endpoint, SMS provider, token issuance, refresh-token rotation, account authorization guard, or role-based access control. Do not expose customer-specific or write endpoints until those controls are implemented and tested.
 
-## Environment variables (names only)
-DATABASE_URL
-REDIS_URL
-ACCESS_TOKEN_SECRET
-REFRESH_TOKEN_SECRET
-PAYMENT_PROVIDER_BASE_URL
-PAYMENT_PROVIDER_CLIENT_ID
-PAYMENT_PROVIDER_CLIENT_SECRET
-PAYMENT_WEBHOOK_SECRET
-OBJECT_STORAGE_ENDPOINT
-OBJECT_STORAGE_BUCKET
+The global throttler is a basic per-IP safeguard. When deploying behind a reverse proxy or load balancer, configure Nest/Express proxy trust deliberately so client IPs cannot be spoofed. Add distributed throttling (for example Redis) before horizontal scaling.
 
-Never commit real credentials or production environment files. Use a local .env ignored by Git and a committed .env.example containing placeholders only.
+Production deployment must use TLS, managed secrets, exact CORS origins, database backups, monitoring, and a security review. Never commit real credentials.
