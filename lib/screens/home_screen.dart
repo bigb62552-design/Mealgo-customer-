@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../models/meal.dart';\nimport 'merchant_discovery_screen.dart';
+import '../models/meal.dart';
+import 'merchant_discovery_screen.dart';
 import '../services/catalog_api.dart';
 import '../state/cart_store.dart';
 import '../widgets/meal_card.dart';
@@ -16,12 +17,14 @@ class _HomeScreenState extends State<HomeScreen> {
   final CatalogApi _catalogApi = CatalogApi();
   late Future<List<Meal>> _mealsFuture;
   late Future<List<MealCategory>> _categoriesFuture;
+  late Future<List<MealMerchant>> _merchantsFuture;
 
   @override
   void initState() {
     super.initState();
     _mealsFuture = _catalogApi.fetchMealsOrDemo();
     _categoriesFuture = _catalogApi.fetchCategoriesOrDemo();
+    _merchantsFuture = _catalogApi.fetchMerchantsOrDemo();
   }
 
   String _emojiFor(String name) {
@@ -84,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]),
       FutureBuilder<List<MealMerchant>>(
-        future: _catalogApi.fetchMerchantsOrDemo(),
+        future: _merchantsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const SizedBox(height: 70, child: Center(child: CircularProgressIndicator()));
