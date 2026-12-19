@@ -53,12 +53,8 @@ class MealGoFeatureScreen extends StatefulWidget {
 }
 
 class _MealGoFeatureScreenState extends State<MealGoFeatureScreen> {
-  final _form = GlobalKey<FormState>();
-  final _value = TextEditingController();
   String _choice = 'Cash on delivery';
   int _quantity = 1, _rating = 5;
-  @override
-  void dispose() { _value.dispose(); super.dispose(); }
   void _notice(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
   @override
