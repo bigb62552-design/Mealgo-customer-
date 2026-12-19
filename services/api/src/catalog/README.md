@@ -5,6 +5,7 @@ The catalogue is a read-only API slice for the Customer app.
 ## Routes
 
 - `GET /api/v1/categories` — active categories ordered by configured sort order.
+- `GET /api/v1/merchants?limit=20` — merchants with at least one open branch and one available meal; limit defaults to 20 and is capped at 50.
 - `GET /api/v1/meals` — available meals from currently open branches.
 
 Meal search supports:
