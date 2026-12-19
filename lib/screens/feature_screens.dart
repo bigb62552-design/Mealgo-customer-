@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/sample_data.dart';
 import '../models/meal.dart';
 import '../state/cart_store.dart';
+import '../widgets/mealgo_logo.dart';
 
 class MealGoScreenInfo {
   const MealGoScreenInfo(this.title, this.subtitle, this.icon, this.action, this.details);
@@ -67,7 +68,13 @@ class _MealGoFeatureScreenState extends State<MealGoFeatureScreen> {
       appBar: AppBar(title: Text(info.title)),
       body: ListView(padding: const EdgeInsets.all(18), children: [
         Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: const Color(0xFFFF6B4A), borderRadius: BorderRadius.circular(26)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(info.icon, color: Colors.white, size: 34), const SizedBox(height: 20),
+          if (info.title == 'Welcome') ...[
+            const MealGoLogo(light: true),
+            const SizedBox(height: 20),
+          ] else ...[
+            Icon(info.icon, color: Colors.white, size: 34),
+            const SizedBox(height: 20),
+          ],
           Text(info.title, style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6), Text(info.subtitle, style: const TextStyle(color: Colors.white)),
         ])),
