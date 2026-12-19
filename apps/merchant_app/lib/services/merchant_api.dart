@@ -1,0 +1,68 @@
+import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+class MerchantApi {
+  MerchantApi._();
+  static final MerchantApi instance = MerchantApi._();
+  static const _base = String.fromEnvironment('MEALGO_API_BASE_URL', defaultValue: 'http://10.0.2.2:3000/api/v1');
+  static const _storage = FlutterSecureStorage();
+  String? _challengeId;
+
+  Future<void> requestLoginCode(String phone) async {
+    final response = await http.post(Uri.parse('$_base/auth/otp/request'),
+      headers: {'Content-Type':'application/json'},
+      body: jsonEncode({'phoneE164':phone.trim(),'purpose':'sign_in'}));
+    final body = _decode(response);
+    _challengeId = body['data']?['challengeId'] as String?;
+    if (_challengeId == null) throw Exception('OTP challenge was not returned by server');
+  }
+
+  Future<void> verifyLoginCode(String code) async {
+    final challenge = _challengeId;
+    if (challenge == null) throw Exception('Request a login code first');
+    final response = await http.post(Uri.parse('$_base/auth/otp/verify'),
+      headers: {'Content-Type':'application/json'},
+      body: jsonEncode({'challengeId':challenge,'code':code.trim()}));
+    final body = _decode(response);
+    final data = body['data'] as Map<String,dynamic>?;
+    if (data?['account']?['role'] != 'merchant') throw Exception('This account is not a Merchant account');
+    final token = data?['accessToken'] as String?;
+    if (token == null) throw Exception('Access token missing');
+    await _storage.write(key:'mealgo_merchant_token',value:token);
+    _challengeId = null;
+  }
+
+  Future<bool> hasSession() async => (await _storage.read(key:'mealgo_merchant_token')) != null;
+  Future<void> signOut() async => _storage.delete(key:'mealgo_merchant_token');
+
+  Future<List<Map<String,dynamic>>> orders() async {
+    final body = await _get('/merchant/me/orders');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<Map<String,dynamic>> updateOrder(String id, String action) async =>
+      _patch('/merchant/me/orders/$id/$action');
+
+  Future<Map<String,dynamic>> _get(String path) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.get(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token'});
+    return _decode(response);
+  }
+
+  Future<Map<String,dynamic>> _patch(String path) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.patch(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token'});
+    return _decode(response);
+  }
+
+  Map<String,dynamic> _decode(http.Response response) {
+    final decoded = response.body.isEmpty ? <String,dynamic>{} : jsonDecode(response.body) as Map<String,dynamic>;
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(decoded['message']?.toString() ?? 'API request failed (${response.statusCode})');
+    }
+    return decoded;
+  }
+}
