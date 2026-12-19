@@ -17,12 +17,32 @@ class MealCategory {
       );
 }
 
+class MealMerchant {
+  const MealMerchant({
+    required this.id,
+    required this.name,
+    required this.branchCount,
+    required this.mealCount,
+  });
+  final String id;
+  final String name;
+  final int branchCount;
+  final int mealCount;
+
+  factory MealMerchant.fromJson(Map<String, dynamic> json) => MealMerchant(
+        id: '${json['id'] ?? ''}',
+        name: '${json['display_name'] ?? 'MealGo restaurant'}',
+        branchCount: int.tryParse('${json['branch_count'] ?? 0}') ?? 0,
+        mealCount: int.tryParse('${json['meal_count'] ?? 0}') ?? 0,
+      );
+}
+
 class CatalogApi {
   CatalogApi({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
   bool lastRequestUsedDemoData = false;
-  bool lastCategoryRequestUsedDemoData = false;
+  bool lastCategoryRequestUsedDemoData = false;\n  bool lastMerchantRequestUsedDemoData = false;
 
   static const _baseUrl = String.fromEnvironment(
     'MEALGO_API_BASE_URL',
@@ -47,6 +67,37 @@ class CatalogApi {
     final rawItems = data['items'];
     if (rawItems is! List) throw const FormatException('Catalogue items are missing');
     return rawItems.whereType<Map<String, dynamic>>().map(Meal.fromJson).toList(growable: false);
+  }
+
+  Future<List<MealMerchant>> fetchMerchants({int limit = 30}) async {
+    final uri = Uri.parse('$_baseUrl/merchants').replace(queryParameters: {'limit': '$limit'});
+    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) throw Exception('Merchants request failed (${response.statusCode})');
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic> || decoded['data'] is! List) {
+      throw const FormatException('Unexpected merchants response');
+    }
+    return (decoded['data'] as List)
+        .whereType<Map<String, dynamic>>()
+        .map(MealMerchant.fromJson)
+        .toList(growable: false);
+  }
+
+  Future<List<MealMerchant>> fetchMerchantsOrDemo() async {
+    try {
+      final merchants = await fetchMerchants();
+      lastMerchantRequestUsedDemoData = false;
+      return merchants;
+    } catch (_) {
+      lastMerchantRequestUsedDemoData = true;
+      final names = sampleMeals.map((meal) => meal.restaurant).toSet().toList();
+      return names.map((name) => MealMerchant(
+        id: 'demo-$name',
+        name: name,
+        branchCount: 1,
+        mealCount: sampleMeals.where((meal) => meal.restaurant == name).length,
+      )).toList(growable: false);
+    }
   }
 
   Future<List<MealCategory>> fetchCategories() async {
