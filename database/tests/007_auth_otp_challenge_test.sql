@@ -1,5 +1,5 @@
 -- Authentication challenge schema integration test.
--- Run after migrations 001-007 on a disposable database.
+-- Run after migrations 001-006 on a disposable database.
 -- All fixtures are rolled back.
 
 BEGIN;
