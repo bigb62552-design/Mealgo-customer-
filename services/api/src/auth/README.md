@@ -3,7 +3,8 @@
 ## Implemented
 - `OtpService` generates six-digit codes and stores no plaintext OTP; it uses a dedicated HMAC secret and constant-time comparison helper.
 - `OtpChallengeService` persists HMAC-only challenges, expires them after five minutes, increments failed attempts atomically, and consumes a successful challenge once.
-- OTP challenge storage is defined by database migration 002. HTTP endpoints and SMS/email delivery are not yet implemented.
+- `OtpRateLimitService` applies atomic hourly limits (5 requests per destination, 10 per client IP) using keyed digests; raw destination/IP values are not stored in the rate-limit table. Configure `OTP_RATE_LIMIT_HMAC_SECRET` separately from the OTP hash key.
+- OTP challenge storage is defined by database migration 002; rate-limit storage is defined by migration 007. HTTP endpoints and SMS/email delivery are not yet implemented. Rate limits use fixed hourly windows, so requests near an hour boundary may fall into adjacent windows.
 - `AccessTokenService` issues short-lived (15-minute) HS256 access tokens after a trusted authentication flow has verified the account.
 - `JwtAuthGuard` verifies signature, expiry, issuer, audience, UUID subject and one of the four MealGo roles.
 - `Roles` decorator and `RolesGuard` enforce role allow-lists on controllers/routes.
@@ -18,4 +19,4 @@ Tokens use HS256, `ACCESS_TOKEN_SECRET` (minimum 32 characters), issuer `mealgo-
 ## Not implemented / do not misrepresent
 There is no OTP request/verification endpoint, SMS provider, refresh-token store/rotation, logout/revocation, account-status check, or complete role-scoped business API yet. Token issuance is a service intended to be called only after successful verification and account-status checks; it is not exposed as an HTTP endpoint. Never create a fixed OTP or expose OTP values in responses/logs.
 
-Configure a cryptographically random secret in deployment secrets. Do not commit real secrets.
+Configure cryptographically random `ACCESS_TOKEN_SECRET`, `OTP_HMAC_SECRET`, and `OTP_RATE_LIMIT_HMAC_SECRET` values in deployment secrets. Do not commit real secrets. When wiring the HTTP request IP into `OtpChallengeService.create`, derive it from the trusted proxy/network configuration; do not blindly trust arbitrary `X-Forwarded-For` headers.
