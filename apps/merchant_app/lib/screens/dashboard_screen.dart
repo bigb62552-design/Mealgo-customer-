@@ -1,31 +1,8 @@
 import 'package:flutter/material.dart';
-import '../data/demo_orders.dart';
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
-  @override Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text('MealGo Merchant',style:TextStyle(fontWeight:FontWeight.w900)),
-      Text('Demo Restaurant • Morogoro',style:TextStyle(fontSize:12,color:Colors.black54)),
-    ]),actions:[IconButton(onPressed:(){},icon:const Icon(Icons.notifications_none))]),
-    body:ListView(padding:const EdgeInsets.all(16),children:[
-      Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFF24201F),borderRadius:BorderRadius.circular(22)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('TODAY AT A GLANCE',style:TextStyle(color:Colors.white70)),
-        SizedBox(height:10),Text('Keep your kitchen moving.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),
-        SizedBox(height:6),Text('Review incoming orders and keep your menu updated.',style:TextStyle(color:Colors.white70)),
-      ])),
-      const SizedBox(height:14),
-      GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:1.5,children:[
-        _metric('New orders','1',Icons.notifications_active_outlined),
-        _metric('Orders today','12',Icons.receipt_long),
-        _metric('Sales today','TSh 248k',Icons.payments_outlined),
-        _metric('Menu items','24',Icons.restaurant_menu),
-      ]),
-      Text('Recent orders',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
-      ...demoOrders.map((o)=>Card(child:ListTile(title:Text(o.id),subtitle:Text(o.customer),trailing:Text('TSh ${o.totalTzs}')))),
-      const Text('Sample figures only. Live merchant data is not connected.',style:TextStyle(color:Colors.black54,fontSize:12)),
-    ]),
-  );
-  Widget _metric(String label,String value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-    Icon(icon,color:const Color(0xFFFF6B4A)),const Spacer(),Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(color:Colors.black54)),
-  ])));
+import '../services/merchant_api.dart';
+class DashboardScreen extends StatefulWidget{const DashboardScreen({super.key});@override State<DashboardScreen> createState()=>_DashboardScreenState();}
+class _DashboardScreenState extends State<DashboardScreen>{late Future<List<Map<String,dynamic>>> future;@override void initState(){super.initState();future=MerchantApi.instance.orders();}
+@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('MealGo Merchant',style:TextStyle(fontWeight:FontWeight.w900)),actions:[IconButton(onPressed:()async{await MerchantApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const _ReLogin()),(_)=>false);},icon:const Icon(Icons.logout))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(s.error.toString()),FilledButton(onPressed:()=>setState(()=>future=MerchantApi.instance.orders()),child:const Text('Retry'))])));final rows=s.data??[];final active=rows.where((o)=>!['delivered','rejected','cancelled'].contains(o['status'])).length;return RefreshIndicator(onRefresh:()async=>setState(()=>future=MerchantApi.instance.orders()),child:ListView(padding:const EdgeInsets.all(16),children:[Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFF24201F),borderRadius:BorderRadius.circular(22)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('LIVE MERCHANT OPERATIONS',style:TextStyle(color:Colors.white70)),SizedBox(height:10),Text('Keep your kitchen moving.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),SizedBox(height:6),Text('Figures below are loaded from your merchant account.',style:TextStyle(color:Colors.white70))])),const SizedBox(height:14),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:1.5,children:[_metric('Orders loaded','${rows.length}',Icons.receipt_long),_metric('Active orders','$active',Icons.notifications_active_outlined)]),Text('Recent orders',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),...rows.take(8).map((o)=>Card(child:ListTile(title:Text(o['orderNumber']?.toString()??'Order'),subtitle:Text('${o['branchName']??'Branch'} • ${o['status']??''}'),trailing:Text('TSh ${o['totalTzs']??0}'))))]));}));}
+Widget _metric(String label,String value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFFF6B4A)),const Spacer(),Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(color:Colors.black54))])));
 }
+class _ReLogin extends StatelessWidget{const _ReLogin();@override Widget build(BuildContext context)=>const Scaffold(body:Center(child:Text('Session ended. Close and reopen the app to sign in again.')));}
