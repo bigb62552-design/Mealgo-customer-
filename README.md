@@ -34,3 +34,12 @@ flutter run
 
 ## Important production gaps
 This repository is still a frontend prototype. It does not yet connect to a production backend, PostgreSQL database, authentication, real merchant catalogue, payment gateway/mobile-money APIs, GPS/maps, push notifications, live chat, order dispatch or rider tracking. Wallet balance and sample meals/prices are mock data. Checkout and form submissions do not create real orders or charge money. Do not use this build to process real customer payments or orders.
+
+
+## Shared platform architecture (design documents)
+- [Platform architecture](docs/architecture.md)
+- [API contract draft](docs/api-contract.md)
+- [PostgreSQL logical schema](database/schema.sql)
+- [Backend service implementation plan](services/api/README.md)
+
+These documents define the intended shared platform for Customer, Merchant, Rider and Admin. They are architecture and implementation specifications; backend endpoints, database migrations, payment providers and production integrations are not yet deployed.
