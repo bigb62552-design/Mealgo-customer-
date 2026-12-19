@@ -12,8 +12,9 @@ export interface NewOtpChallenge {
 }
 
 /**
- * Stores only OTP HMACs. The returned code is an internal hand-off for a
- * trusted SMS/email adapter and must never be included in an HTTP response.
+ * Persists only an HMAC of the OTP. The plaintext code is returned solely for
+ * hand-off to a trusted delivery adapter and must never reach an HTTP response
+ * or application logs.
  */
 @Injectable()
 export class OtpChallengeService {
@@ -25,7 +26,25 @@ export class OtpChallengeService {
   async create(input: NewOtpChallenge): Promise<{ challengeId: string; code: string }> {
     const challengeId = randomUUID();
     const code = this.otp.generate();
-    const challenges = await this.database.query(
+    const otpHash = this.otp.hash(challengeId, code);
+
+    await this.database.query(
+      `INSERT INTO auth_otp_challenges
+         (id, account_id, destination, purpose, otp_hash, expires_at)
+       VALUES ($1, $2, $3, $4, $5, now() + interval '5 minutes')`,
+      [challengeId, input.accountId ?? null, input.destination, input.purpose, otpHash],
+    );
+
+    return { challengeId, code };
+  }
+
+  /**
+   * Every submitted code consumes one attempt. A correct code is consumed once.
+   * The final UPDATE is conditional, so concurrent requests cannot consume the
+   * same challenge twice or exceed its attempt limit.
+   */
+  async verify(challengeId: string, code: string): Promise<boolean> {
+    const rows = await this.database.query(
       `SELECT otp_hash
        FROM auth_otp_challenges
        WHERE id = $1
@@ -34,11 +53,14 @@ export class OtpChallengeService {
          AND attempts < max_attempts`,
       [challengeId],
     );
-    if (challenges.length !== 1) return false;
+    if (rows.length !== 1) return false;
 
-    // Compare hashes in constant time in the application process.
-    const matches = this.otp.verify(challengeId, code, String(challenges[0].otp_hash));
-    const updated = await this.database.query(
+    const matches = this.otp.verify(
+      challengeId,
+      code,
+      String(rows[0].otp_hash),
+    );
+    const updated = await this.database.query<{ consumed: boolean }>(
       `UPDATE auth_otp_challenges
        SET attempts = attempts + 1,
            consumed_at = CASE WHEN $2 THEN now() ELSE consumed_at END
