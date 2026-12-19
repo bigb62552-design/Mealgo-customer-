@@ -288,7 +288,7 @@ At the time this specification is added:
 
 - Customer Flutter prototype, initial catalogue API integration, database foundation, documentation and demo seed exist in the repository.
 - Several Customer destinations are preview/placeholder screens; they are not complete workflows.
-- Backend authentication, real payment processing, order lifecycle, production dispatch, real-time tracking and notification delivery are not yet complete.
+- Backend authentication, real payment processing, production order creation/authorization and dispatch are not yet complete. Migration 006 now enforces order status transition rules and appends status history; its rollback-only SQL integration test is committed but has not yet been run against PostgreSQL.
 - Merchant App now has an initial Flutter foundation: dashboard, demo order inbox with local preview transitions, sample menu and settings entry points. It is not a complete product and is not connected to live merchant services.
 - Rider App now has an initial Flutter foundation under `apps/rider_app`: dashboard, demo delivery queue with local accept state, earnings and account entry points. It is not connected to dispatch, GPS, rider verification or payout services.
 - Admin App now has an initial Flutter foundation under `apps/admin_app`: overview, order operations, approvals, finance and settings sections. These are UI placeholders only; there is no production admin authentication, role-based access control or live data.
