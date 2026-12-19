@@ -105,7 +105,7 @@ test('challenge creation rate-limits before persisting an HMAC-only challenge', 
   );
 
   assert.match(created.challengeId, /^[0-9a-f-]{36}$/i);
-  assert.match(created.code, /^\\d{6}$/);
+  assert.match(created.code, /^\d{6}$/);
   assert.deepEqual(calls[0].rateLimit, ['+255700000001', '203.0.113.10']);
   assert.match(calls[1].sql, /INSERT INTO auth_otp_challenges/);
   assert.equal(calls[1].parameters[3], 'sign_in');
