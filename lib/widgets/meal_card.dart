@@ -14,7 +14,7 @@ class MealCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
       child: Row(children: [
-        Container(width: 76, height: 76, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFFFE9A3), borderRadius: BorderRadius.circular(16)), child: Text(meal.emoji, style: const TextStyle(fontSize: 38))),
+        Container(width: 76, height: 76, alignment: Alignment.center, decoration: BoxDecoration(color: const Color(0xFFFFE3DB), borderRadius: BorderRadius.circular(16)), child: Text(meal.emoji, style: const TextStyle(fontSize: 38))),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(meal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
@@ -23,7 +23,7 @@ class MealCard extends StatelessWidget {
           Text('TSh ${meal.price}', style: const TextStyle(fontWeight: FontWeight.bold)),
           Text('★ ${meal.rating}', style: const TextStyle(fontSize: 12)),
         ])),
-        IconButton.filled(onPressed: () => cartStore.add(meal), icon: const Icon(Icons.add), style: IconButton.styleFrom(backgroundColor: const Color(0xFFFFC928), foregroundColor: Colors.black)),
+        IconButton.filled(onPressed: () => cartStore.add(meal), icon: const Icon(Icons.add), style: IconButton.styleFrom(backgroundColor: const Color(0xFFFF6B4A), foregroundColor: Colors.white)),
       ]),
     );
   }
