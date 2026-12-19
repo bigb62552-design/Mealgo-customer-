@@ -78,6 +78,7 @@ export class CustomersService {
   async defaultAddress(id: string, addressId: string) {
     this.uuid(addressId);
     const selected = await this.db.transaction(async client => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [id]);
       await client.query('UPDATE customer_addresses SET is_default=false WHERE customer_id=$1 AND is_default=true', [id]);
       const result = await client.query('UPDATE customer_addresses SET is_default=true WHERE customer_id=$1 AND id=$2::uuid RETURNING id,label,is_default AS "isDefault"', [id,addressId]);
       if (!result.rows[0]) throw new NotFoundException('Address not found');
@@ -88,6 +89,7 @@ export class CustomersService {
   async deleteAddress(id: string, addressId: string) {
     this.uuid(addressId);
     const deleted = await this.db.transaction(async client => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [id]);
       const result = await client.query('DELETE FROM customer_addresses WHERE customer_id=$1 AND id=$2 RETURNING id,is_default AS "isDefault"', [id,addressId]);
       if (!result.rows[0]) throw new NotFoundException('Address not found');
       if (result.rows[0].isDefault) {
