@@ -1,11 +1,86 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
+import { CreateCustomerOrderDto } from './create-order.dto';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class OrdersService {
   constructor(private readonly db: DatabaseService) {}
+
+  async createForCustomer(customerId: string, input: CreateCustomerOrderDto) {
+    if (!UUID_PATTERN.test(input.branchId)) throw new BadRequestException('Invalid branch');
+    const quantities = new Map<string, number>();
+    for (const item of input.items) {
+      if (!UUID_PATTERN.test(item.mealId) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 99) {
+        throw new BadRequestException('Invalid order item');
+      }
+      quantities.set(item.mealId, (quantities.get(item.mealId) ?? 0) + item.quantity);
+    }
+    if ([...quantities.values()].some((quantity) => quantity > 99)) {
+      throw new BadRequestException('Combined meal quantity cannot exceed 99');
+    }
+
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [customerId]);
+      const meals = await client.query<{ id: string; name: string; price_tzs: string; branch_id: string }>(
+        "SELECT m.id, m.name, m.price_tzs::text, m.branch_id " +
+        "FROM meals m JOIN merchant_branches b ON b.id = m.branch_id " +
+        "JOIN merchants merchant ON merchant.id = b.merchant_id " +
+        "WHERE m.id = ANY($1::uuid[]) AND m.branch_id = $2 " +
+        "AND m.is_available = true AND b.is_open = true " +
+        "AND merchant.verification_status = 'approved' FOR SHARE OF m, b",
+        [[...quantities.keys()], input.branchId],
+      );
+      if (meals.length !== quantities.size) {
+        throw new BadRequestException('One or more meals are unavailable at this branch');
+      }
+
+      const subtotal = meals.reduce(
+        (sum, meal) => sum + BigInt(meal.price_tzs) * BigInt(quantities.get(meal.id)!),
+        0n,
+      );
+      const deliveryFee = Number(process.env.DEFAULT_DELIVERY_FEE_TZS ?? '0');
+      if (!Number.isSafeInteger(deliveryFee) || deliveryFee < 0) {
+        throw new Error('DEFAULT_DELIVERY_FEE_TZS must be a non-negative integer');
+      }
+      const total = subtotal + BigInt(deliveryFee);
+      const orderId = randomUUID();
+      const orderNumber = 'MG-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
+      const addressSnapshot = {
+        recipientName: input.deliveryAddress.recipientName.trim(),
+        recipientPhone: input.deliveryAddress.recipientPhone.trim(),
+        addressText: input.deliveryAddress.addressText.trim(),
+        landmark: input.deliveryAddress.landmark?.trim() || null,
+      };
+
+      const created = await client.query(
+        "INSERT INTO orders (id, order_number, customer_id, branch_id, status, " +
+        "delivery_address_snapshot, subtotal_tzs, delivery_fee_tzs, discount_tzs, tax_tzs, total_tzs, customer_note) " +
+        "VALUES ($1, $2, $3, $4, 'pending_confirmation', $5::jsonb, $6, $7, 0, 0, $8, $9) " +
+        'RETURNING id, order_number AS "orderNumber", status, subtotal_tzs AS "subtotalTzs", ' +
+        'delivery_fee_tzs AS "deliveryFeeTzs", total_tzs AS "totalTzs", created_at AS "createdAt"',
+        [orderId, orderNumber, customerId, input.branchId, JSON.stringify(addressSnapshot),
+          subtotal.toString(), deliveryFee, total.toString(), input.customerNote?.trim() || null],
+      );
+
+      for (const meal of meals) {
+        const quantity = quantities.get(meal.id)!;
+        const lineTotal = BigInt(meal.price_tzs) * BigInt(quantity);
+        await client.query(
+          'INSERT INTO order_items (order_id, meal_id, meal_name_snapshot, unit_price_tzs, quantity, line_total_tzs) ' +
+          'VALUES ($1, $2, $3, $4, $5, $6)',
+          [orderId, meal.id, meal.name, meal.price_tzs, quantity, lineTotal.toString()],
+        );
+      }
+      return { data: { order: created.rows[0], items: meals.map((meal) => ({
+        mealId: meal.id, mealName: meal.name, unitPriceTzs: meal.price_tzs,
+        quantity: quantities.get(meal.id),
+        lineTotalTzs: (BigInt(meal.price_tzs) * BigInt(quantities.get(meal.id)!)).toString(),
+      })) } };
+    });
+  }
 
   async listForCustomer(customerId: string, page: number, limit: number) {
     const offset = (page - 1) * limit;
@@ -31,15 +106,7 @@ export class OrdersService {
       ),
     ]);
     const total = Number(count[0]?.total ?? 0);
-    return {
-      data: {
-        items,
-        page,
-        limit,
-        total,
-        totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-      },
-    };
+    return { data: { items, page, limit, total, totalPages: total === 0 ? 0 : Math.ceil(total / limit) } };
   }
 
   async getForCustomer(customerId: string, orderId: string) {
@@ -59,20 +126,16 @@ export class OrdersService {
       [customerId, orderId],
     );
     if (!orders[0]) throw new NotFoundException('Order not found');
-
     const [items, statusHistory] = await Promise.all([
       this.db.query(
         `SELECT id, meal_id AS "mealId", meal_name_snapshot AS "mealName",
-                unit_price_tzs AS "unitPriceTzs", quantity,
-                line_total_tzs AS "lineTotalTzs"
+                unit_price_tzs AS "unitPriceTzs", quantity, line_total_tzs AS "lineTotalTzs"
          FROM order_items WHERE order_id = $1 ORDER BY id ASC`,
         [orderId],
       ),
       this.db.query(
-        `SELECT old_status AS "oldStatus", new_status AS "newStatus",
-                note, created_at AS "createdAt"
-         FROM order_status_history WHERE order_id = $1
-         ORDER BY created_at ASC, id ASC`,
+        `SELECT old_status AS "oldStatus", new_status AS "newStatus", note, created_at AS "createdAt"
+         FROM order_status_history WHERE order_id = $1 ORDER BY created_at ASC, id ASC`,
         [orderId],
       ),
     ]);
