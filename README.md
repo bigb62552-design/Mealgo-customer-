@@ -48,7 +48,7 @@ A NestJS + TypeScript API foundation lives in `services/api/`. It includes:
 - `GET /api/v1/merchants` — merchants with open branches and available meals.
 - `GET /api/v1/meals` — searchable, filterable and paginated meals from open branches.
 
-Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes. Migration 005 adds merchant packaging request and rider delivery event tables; API authorization is required before enabling writes. Migration 006 enforces allowed order status transitions and automatically records status history.
+Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes. Migration 005 adds merchant packaging request and rider delivery event tables; API authorization is required before enabling writes. Migration 006 enforces allowed order status transitions and automatically records status history. A disposable-database integration test is provided at `database/tests/006_order_lifecycle_guard_test.sql`.
 
 ### Start locally with Docker
 1. Install Docker Engine/Desktop with Compose.
@@ -72,7 +72,7 @@ The local database starts empty. After applying migrations, load clearly labelle
 - [Authentication security notes](services/api/src/auth/README.md)
 - [Customer catalogue API](services/api/src/catalog/README.md)
 
-Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, 004 catalogue indexes, 005 packaging/delivery events, and 006 order lifecycle guard. Migration 003 depends on the timestamp trigger function created in migration 002.
+Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, 004 catalogue indexes, 005 packaging/delivery events, and 006 order lifecycle guard. To exercise migration 006 on a disposable database, run `psql -v ON_ERROR_STOP=1 -f database/tests/006_order_lifecycle_guard_test.sql` after all migrations. Migration 003 depends on the timestamp trigger function created in migration 002.
 
 ## Flutter catalogue connection
 The Customer Home and Search screens now request meals from the API and parse the returned TZS prices and merchant names. If the API cannot be reached, the app falls back to clearly labelled sample meals; those samples are not live merchant listings.
