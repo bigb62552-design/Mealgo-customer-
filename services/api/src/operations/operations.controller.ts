@@ -1,6 +1,7 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
+import { RiderLocationUpdateDto } from './rider-location.dto';
 
 type RequestWithUser = { user: AuthenticatedAccount };
 
@@ -43,11 +44,25 @@ export class RiderOperationsController {
     if (typeof value !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
     return this.ops.riderAvailability(this.check(req), value);
   }
+  @Patch('location')
+  location(@Req() req: RequestWithUser, @Body() body: RiderLocationUpdateDto) { return this.ops.riderLocationUpdate(this.check(req), body); }
   @Patch('orders/:orderId/claim')
   claim(@Req() req: RequestWithUser, @Param('orderId') id: string) { return this.ops.riderClaim(this.check(req), id); }
   @Patch('orders/:orderId/:action')
   step(@Req() req: RequestWithUser, @Param('orderId') id: string, @Param('action') action: string) {
     return this.ops.riderCompleteStep(this.check(req), id, action);
+  }
+}
+
+
+@Controller('customers/me/orders')
+@UseGuards(JwtAuthGuard)
+export class CustomerTrackingController {
+  constructor(private readonly ops: OperationsService) {}
+  @Get(':orderId/tracking')
+  track(@Req() req: RequestWithUser, @Param('orderId') orderId: string) {
+    if (req.user.role !== 'customer') throw new ForbiddenException('Customer account required');
+    return this.ops.customerTrackOrder(req.user.id, orderId);
   }
 }
 
