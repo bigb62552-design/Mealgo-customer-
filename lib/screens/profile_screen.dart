@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'feature_screens.dart';
+import '../state/cart_store.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, required this.cartStore});
+  final CartStore cartStore;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
     const Text('My profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
@@ -19,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
       leading: Icon(info.icon, color: const Color(0xFFFF6B4A)),
       title: Text(info.title),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MealGoFeatureScreen(info: info))),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MealGoFeatureScreen(info: info, cartStore: cartStore))),
     )),
   ]);
 }
