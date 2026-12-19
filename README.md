@@ -35,6 +35,7 @@ flutter run
 A NestJS + TypeScript API foundation lives in `services/api/`. It includes:
 - `GET /api/v1/health` — database-backed health check.
 - `GET /api/v1/categories` — active food categories.
+- `GET /api/v1/merchants` — merchants with open branches and available meals.
 - `GET /api/v1/meals` — searchable, filterable and paginated meals from open branches.
 
 Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes.
