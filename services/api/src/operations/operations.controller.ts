@@ -36,7 +36,7 @@ export class RiderOperationsController {
     return req.user;
   }
   @Get('orders/available')
-  available(@Req() req: RequestWithUser) { this.check(req); return this.ops.riderAvailableOrders(); }
+  available(@Req() req: RequestWithUser) { this.check(req); return this.ops.riderAvailableOrders(req.user); }
   @Get('orders')
   mine(@Req() req: RequestWithUser) { return this.ops.riderMyOrders(this.check(req)); }
   @Patch('availability')
