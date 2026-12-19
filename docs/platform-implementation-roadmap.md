@@ -19,8 +19,11 @@ Apply in order on a new database:
 1. `001_initial_schema.sql`
 2. `002_auth_and_customer_safeguards.sql`
 3. `003_operations_profiles_and_audit.sql`
+4. `004_catalog_indexes.sql`
+5. `005_packaging_and_delivery_events.sql`
+6. `006_order_lifecycle_guard.sql`
 
-Migrations should be run by a controlled migration job in production. Do not re-run a migration blindly.
+Migration 006 rejects invalid order status transitions and appends each valid change to `order_status_history`. The API should set `LOCAL mealgo.actor_id` to the verified account UUID inside the same database transaction before updating an order. Migrations should be run by a controlled migration job in production. Do not re-run a migration blindly.
 
 ## Critical security rules
 
