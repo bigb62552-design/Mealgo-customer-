@@ -9,13 +9,14 @@ NestJS API foundation shared by MealGo Customer, Merchant, Rider and Admin appli
 - Helmet HTTP security headers.
 - Global DTO validation: unknown fields are rejected and supported fields are transformed.
 - CORS uses explicit origins from `CORS_ORIGINS`. In production, configure the exact trusted web origins; the development localhost default is not used.
-- Authentication foundation includes OTP HMAC generation/verification, five-minute challenge persistence, single-use verification, hourly OTP request limits (5 per destination / 10 per client IP), JWT access-token service, and role guards. These are service-level foundations, not yet public authentication endpoints.
+- Authentication foundation includes OTP HMAC generation/verification, five-minute challenge persistence, single-use verification, hourly OTP request limits (5 per destination / 10 per client IP), JWT access-token service, and role guards.
+- Migration `008` adds `cleanup_expired_auth_records()` to remove expired/consumed OTP challenges after 24 hours and stale OTP rate-limit keys after 48 hours. Schedule this function from a trusted maintenance job. These are service-level foundations, not yet public authentication endpoints.
 - Docker Compose for local PostgreSQL and API development.
 
 ## Run locally
 1. Copy `.env.example` to `.env` and set a strong local database password.
 2. Start PostgreSQL using the repository root `docker-compose.yml`.
-3. Apply migrations in numeric order: `001` through `007`.
+3. Apply migrations in numeric order: `001` through `008`.
 4. Install dependencies with `npm install`.
 5. Run `npm run start:dev`.
 
