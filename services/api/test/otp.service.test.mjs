@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OtpService } from '../dist/auth/otp.service.js';
+import { OtpRateLimitService } from '../dist/auth/otp-rate-limit.service.js';
 
 const service = new OtpService();
 const originalSecret = process.env.OTP_HMAC_SECRET;
@@ -42,4 +43,40 @@ test('verifies only the matching code and challenge', () => {
 test('rejects malformed codes when hashing', () => {
   assert.throws(() => service.hash('challenge-a', '12345'));
   assert.throws(() => service.hash('challenge-a', 'abcdef'));
+});
+
+test('rate limiter stores keyed destination and IP digests, not raw values', async () => {
+  process.env.OTP_RATE_LIMIT_HMAC_SECRET = 'mealgo-rate-limit-test-secret-at-least-32-chars';
+  let captured;
+  const database = {
+    async query(sql, parameters) {
+      captured = { sql, parameters };
+      return [{ allowed: true }];
+    },
+  };
+  const limiter = new OtpRateLimitService(database);
+  const ipHash = await limiter.consume('+255700000001', '203.0.113.10');
+  assert.match(ipHash, /^[a-f0-9]{64}$/);
+  assert.equal(captured.parameters.length, 2);
+  assert.ok(captured.parameters.every((value) => /^[a-f0-9]{64}$/.test(value)));
+  assert.ok(!captured.parameters.includes('+255700000001'));
+  assert.ok(!captured.parameters.includes('203.0.113.10'));
+  assert.match(captured.sql, /ON CONFLICT/);
+});
+
+test('rate limiter rejects requests after a configured limit is exceeded', async () => {
+  process.env.OTP_RATE_LIMIT_HMAC_SECRET = 'mealgo-rate-limit-test-secret-at-least-32-chars';
+  const database = { async query() { return [{ allowed: false }]; } };
+  const limiter = new OtpRateLimitService(database);
+  await assert.rejects(
+    limiter.consume('+255700000001', '203.0.113.10'),
+    (error) => error.status === 429,
+  );
+});
+
+test('rate limiter rejects missing destination or client IP', async () => {
+  process.env.OTP_RATE_LIMIT_HMAC_SECRET = 'mealgo-rate-limit-test-secret-at-least-32-chars';
+  const limiter = new OtpRateLimitService({ async query() { return [{ allowed: true }]; } });
+  await assert.rejects(limiter.consume('', '203.0.113.10'));
+  await assert.rejects(limiter.consume('+255700000001', ''));
 });
