@@ -60,9 +60,10 @@ test('default address changes clear the old default before setting the new one i
   });
   const result = await service.defaultAddress('customer-1', '11111111-1111-4111-8111-111111111111');
   assert.equal(result.data.isDefault, true);
-  assert.equal(calls.length, 2);
-  assert.match(calls[0].sql, /is_default=false/);
-  assert.match(calls[1].sql, /is_default=true/);
+  assert.equal(calls.length, 3);
+  assert.match(calls[0].sql, /pg_advisory_xact_lock/);
+  assert.match(calls[1].sql, /is_default=false/);
+  assert.match(calls[2].sql, /is_default=true/);
 });
 
 test('address coordinates must be supplied as a pair', async () => {
@@ -106,5 +107,7 @@ test('deleting a non-default address does not change the remaining default', asy
     },
   });
   await service.deleteAddress('customer-1', '11111111-1111-4111-8111-111111111111');
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /pg_advisory_xact_lock/);
+  assert.match(calls[1].sql, /DELETE FROM customer_addresses/);
 });
