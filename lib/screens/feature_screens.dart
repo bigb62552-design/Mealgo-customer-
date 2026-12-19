@@ -84,9 +84,9 @@ class _MealGoFeatureScreenState extends State<MealGoFeatureScreen> {
       return [...sampleMeals.take(title == 'Meal details' ? 1 : 4).map(_mealCard),
         if (title == 'Meal details') ...[
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconButton(onPressed: () => setState(() => _quantity = (_quantity - 1).clamp(1, 20)), icon: const Icon(Icons.remove_circle_outline)),
+            IconButton(onPressed: () => setState(() => _quantity = (_quantity - 1).clamp(1, 20).toInt()), icon: const Icon(Icons.remove_circle_outline)),
             Text(_quantity.toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-            IconButton(onPressed: () => setState(() => _quantity = (_quantity + 1).clamp(1, 20)), icon: const Icon(Icons.add_circle_outline)),
+            IconButton(onPressed: () => setState(() => _quantity = (_quantity + 1).clamp(1, 20).toInt()), icon: const Icon(Icons.add_circle_outline)),
           ]),
           _button('Add to cart', () { final cart = widget.cartStore; if (cart == null) return _notice('Cart unavailable'); for (var i=0;i<_quantity;i++) { cart.add(sampleMeals.first); } _notice('Meal added to cart'); }),
         ],
