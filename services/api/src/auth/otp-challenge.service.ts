@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { OtpService } from './otp.service';
+import { OtpRateLimitService } from './otp-rate-limit.service';
 
 export type OtpPurpose = 'sign_in' | 'sign_up' | 'change_phone' | 'reset_access';
 
@@ -21,18 +22,31 @@ export class OtpChallengeService {
   constructor(
     private readonly database: DatabaseService,
     private readonly otp: OtpService,
+    private readonly rateLimit: OtpRateLimitService,
   ) {}
 
-  async create(input: NewOtpChallenge): Promise<{ challengeId: string; code: string }> {
+  async create(
+    input: NewOtpChallenge,
+    clientIp: string,
+  ): Promise<{ challengeId: string; code: string }> {
+    const normalizedDestination = input.destination.trim();
+    const requestIpHash = await this.rateLimit.consume(normalizedDestination, clientIp);
     const challengeId = randomUUID();
     const code = this.otp.generate();
     const otpHash = this.otp.hash(challengeId, code);
 
     await this.database.query(
       `INSERT INTO auth_otp_challenges
-         (id, account_id, destination, purpose, otp_hash, expires_at)
-       VALUES ($1, $2, $3, $4, $5, now() + interval '5 minutes')`,
-      [challengeId, input.accountId ?? null, input.destination, input.purpose, otpHash],
+         (id, account_id, destination, purpose, otp_hash, expires_at, request_ip_hash)
+       VALUES ($1, $2, $3, $4, $5, now() + interval '5 minutes', $6)`,
+      [
+        challengeId,
+        input.accountId ?? null,
+        normalizedDestination,
+        input.purpose,
+        otpHash,
+        requestIpHash,
+      ],
     );
 
     return { challengeId, code };
