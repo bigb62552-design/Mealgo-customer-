@@ -16,4 +16,16 @@ class Meal {
   final int price;
   final double rating;
   final String emoji;
+
+  factory Meal.fromJson(Map<String, dynamic> json) {
+    final rawPrice = json['price_tzs'];
+    final price = rawPrice is num ? rawPrice.toInt() : int.tryParse('$rawPrice') ?? 0;
+    return Meal(
+      id: '${json['id'] ?? ''}',
+      name: '${json['name'] ?? 'Meal'}',
+      restaurant: '${json['merchant_name'] ?? json['branch_name'] ?? 'MealGo merchant'}',
+      description: '${json['description'] ?? ''}',
+      price: price,
+    );
+  }
 }
