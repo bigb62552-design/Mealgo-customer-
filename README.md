@@ -1,102 +1,72 @@
 # MealGo Platform
 
-MealGo is organized as four product applications plus a shared NestJS API and PostgreSQL database.
+MealGo is a multi-app food-delivery platform foundation: Customer, Merchant, Rider and Admin Flutter apps, a NestJS API, and PostgreSQL.
 
 ## Applications
-- **Customer App:** repository root Flutter app (`lib/`).
-- **Merchant App:** `apps/merchant_app/` — merchant dashboard, demo order inbox, local menu availability preview and packaging request preview.
-- **Rider App:** `apps/rider_app/` — rider dashboard, demo delivery queue, earnings and account entry points.
-- **Admin App:** `apps/admin_app/` — overview, order operations, approvals, finance and settings UI foundation.
+- Customer: root Flutter project. Home/Search catalogue can call the API; several other destinations remain previews.
+- Merchant: apps/merchant_app. Dashboard and order inbox use sample data; actions are local previews.
+- Rider: apps/rider_app. Delivery queue and earnings are sample data; mobile availability, delivery progression and GPS are not wired.
+- Admin: apps/admin_app. UI foundation only; screens are not connected to protected admin endpoints.
 
-Merchant, Rider and Admin apps currently use demo data or placeholder modules; none is connected to production identity, authorization or live operations.
+## Backend capabilities
+The NestJS API in services/api includes health and catalogue endpoints, OTP authentication foundation, access-token validation and role guards, customer profile/address and order endpoints, merchant/rider operations, customer tracking, admin overview/order/verification endpoints, and PostgreSQL order lifecycle safeguards.
 
-Flutter customer-facing app prototype for MealGo, using the supplied food-app visual reference.
+API presence does not mean every mobile app consumes those endpoints. Payment collection/refunds, push notifications, live chat, production maps/dispatch and production deployment are not implemented. SMS requires valid Africa's Talking credentials. Real flows require configured secrets, migrated database, reachable API and authenticated role accounts.
 
-## Visual system
-- Coral accent: #FF6B4A
-- Warm cream background: #FFF9F4
-- White rounded content cards and soft surfaces
-- Bold, readable headings and food-first content
-- Consistent spacing and rounded controls
+## Customer prototype
+- Coral accent #FF6B4A; warm cream #FFF9F4.
+- 30 customer destinations are represented; several are previews rather than complete production workflows.
+- Cart calculations and selected interactions are local. Checkout and wallet previews do not charge money.
 
-## 30 customer destinations
-Welcome, Home, Search, Meal Details, Restaurant Details, Cart, Checkout, Address Book, Add Address, Payment Methods, Place Order, Order Success, My Orders, Order Details, Live Tracking, Notifications, Favorites, Offers, MealGo Wallet, Transactions, Chat Support, Help Center, Report Issue, Reviews, Rate Order, Reorder, Scheduled Orders, Group Order, Language and Account Settings.
+## Prerequisites
+Docker Engine/Desktop with Compose, compatible Flutter SDK, and a Node.js version supported by services/api/package.json.
 
-The 30 destinations are reachable from the Profile tab. Home, Search and Cart are implemented as dedicated app screens. The remaining destinations have screen-specific layouts and local preview interactions. They are not yet 30 production-ready workflows.
+## Local backend setup
+1. Copy .env.example to .env.
+2. Replace all secret placeholders with long random values. Never commit .env.
+3. Start services: docker compose up --build -d
+4. Apply migrations once to a fresh database: bash scripts/apply-migrations.sh
+5. Optional fictional development data: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql
+6. Verify http://localhost:3000/api/v1/health.
 
-## Current working functionality
-- Browse demo meals and search meal/restaurant names.
-- Add meals to a shared in-memory cart.
-- Increase/decrease quantities and calculate subtotal.
-- Open the checkout preview from the cart.
-- Navigate to all 30 customer destinations.
-- Select a demo payment method and fill feature forms.
-- Unit tests cover cart add/remove/clear and subtotal calculations.
+The migration runner applies all checked-in SQL migrations in numeric order (currently 001–008). Migrations are not automatically applied by Docker Compose and must not be re-run on an already migrated database. Back up any persistent database before schema changes. Never load demo seed records into production.
 
-## Run Flutter app
-```bash
-flutter pub get
-flutter analyze
-flutter test
-flutter run
-```
+## Customer Flutter app
+From repository root:
+- flutter pub get
+- flutter analyze
+- flutter test
+- flutter run
 
-## Backend foundation
-A NestJS + TypeScript API foundation lives in `services/api/`. It includes:
-- `GET /api/v1/health` — database-backed health check.
-- `GET /api/v1/categories` — active food categories.
-- `GET /api/v1/merchants` — merchants with open branches and available meals.
-- `GET /api/v1/meals` — searchable, filterable and paginated meals from open branches.
+Configure the API with --dart-define=MEALGO_API_BASE_URL=...:
+- Android emulator: http://10.0.2.2:3000/api/v1
+- Physical Android phone: use the computer's reachable LAN IP, e.g. http://192.168.1.10:3000/api/v1, with both devices on the same network and port 3000 reachable.
+- Production: use a deployed HTTPS URL. No production API host is configured here.
 
-Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes. Migration 005 adds merchant packaging request and rider delivery event tables; API authorization is required before enabling writes. Migration 006 enforces allowed order status transitions and automatically records status history. A disposable-database integration test is provided at `database/tests/006_order_lifecycle_guard_test.sql`.
+## Separate Flutter apps
+Run each from its own directory:
+- cd apps/merchant_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+- cd apps/rider_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+- cd apps/admin_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
 
-### Start locally with Docker
-1. Install Docker Engine/Desktop with Compose.
-2. From the repository root, run `docker compose up --build`.
-3. Apply the database migrations in order:
-   ```bash
-   for migration in database/migrations/00{1,2,3,4,5,6}_*.sql; do
-     docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < "$migration"
-   done
-   ```
-4. Check `http://localhost:3000/api/v1/health`, then try `/api/v1/categories` and `/api/v1/meals`.
+## Architecture references
+- docs/architecture.md
+- docs/api-contract.md
+- database/schema.sql
+- services/api/README.md
+- docs/platform-implementation-roadmap.md
+- services/api/src/auth/README.md
+- services/api/src/catalog/README.md
 
-The local database starts empty. After applying migrations, load clearly labelled demo catalogue records with:\n\n```bash\ndocker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql\n```\n\nThe seed creates one sample merchant, one Morogoro demo branch, three categories and three sample meals so the Customer catalogue can be exercised locally. These are fictional development records, not real restaurants or offers. Do not load them into production. The example database password is for local development only. Change it before exposing any service beyond your own machine.
+## Production readiness checklist
+- [ ] Deploy API/PostgreSQL with backups, TLS, monitoring and restricted network access.
+- [ ] Configure production secrets and Africa's Talking; test OTP delivery and abuse limits.
+- [ ] Finish Customer authentication, real checkout, payment provider and refund reconciliation.
+- [ ] Replace Merchant demo data with authenticated API calls; persist menu and packaging changes.
+- [ ] Replace Rider demo data with authenticated API calls, device location permissions/background tracking and proof of delivery.
+- [ ] Connect Admin screens to protected endpoints and audit-safe workflows.
+- [ ] Add push notifications, customer support/chat and operational alerting.
+- [ ] Run staging end-to-end tests and test on physical Android devices.
+- [ ] Build, sign and distribute release APK/AAB after staging acceptance.
 
-## Architecture and implementation notes
-- [Platform architecture](docs/architecture.md)
-- [API contract draft](docs/api-contract.md)
-- [PostgreSQL logical schema](database/schema.sql)
-- [Backend implementation plan](services/api/README.md)
-- [Platform implementation roadmap](docs/platform-implementation-roadmap.md)
-- [Authentication security notes](services/api/src/auth/README.md)
-- [Customer catalogue API](services/api/src/catalog/README.md)
-
-Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, 004 catalogue indexes, 005 packaging/delivery events, and 006 order lifecycle guard. To exercise migration 006 on a disposable database, run `psql -v ON_ERROR_STOP=1 -f database/tests/006_order_lifecycle_guard_test.sql` after all migrations. Migration 003 depends on the timestamp trigger function created in migration 002.
-
-## Flutter catalogue connection
-The Customer Home and Search screens now request meals from the API and parse the returned TZS prices and merchant names. If the API cannot be reached, the app falls back to clearly labelled sample meals; those samples are not live merchant listings.
-
-The API URL can be configured at build/run time:
-- Android emulator default: `http://10.0.2.2:3000/api/v1`.
-- Physical Android phone: pass the computer's reachable LAN address, for example `--dart-define=MEALGO_API_BASE_URL=http://192.168.1.10:3000/api/v1`, while both devices are on the same network and the API port is reachable.
-- Production: use the deployed HTTPS API URL. No production API server is currently configured by this repository.
-
-Example:
-```bash
-flutter run --dart-define=MEALGO_API_BASE_URL=http://10.0.2.2:3000/api/v1
-```
-
-## Production gaps
-This is still a prototype and backend foundation. There is no production authentication/OTP delivery, role authorization, order creation/lifecycle, payment provider, refund flow, GPS dispatch, maps, push notifications, live chat, or deployed infrastructure. The Flutter checkout and wallet are previews and do not charge money or create real orders. No successful build, test run, or deployment has yet been confirmed in this workspace.
-
-
-## Separate app commands
-Run each app from its own directory:
-```bash
-cd apps/merchant_app && flutter pub get && flutter run
-cd apps/rider_app && flutter pub get && flutter run
-cd apps/admin_app && flutter pub get && flutter run
-```
-
-The GitHub Actions workflow checks the root Customer app and each separate app. A workflow run must finish with a successful conclusion before CI is described as green. UI previews and committed SQL are not proof of live server functionality.
+GitHub Actions CI is a build/test gate. A green run does not prove production deployment, provider credentials, real-device GPS, payment processing or end-to-end business operations.
