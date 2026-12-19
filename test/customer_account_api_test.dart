@@ -62,4 +62,70 @@ void main() {
     await expectLater(api.updateProfile({}), throwsArgumentError);
     api.close();
   });
+
+  test('createAddress posts validated address fields to the customer endpoint', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(jsonEncode({'data': {
+        'id': 'address-2',
+        'label': 'Work',
+        'recipientName': 'Asha',
+        'recipientPhone': '+255700000001',
+        'addressText': 'Morogoro mjini',
+        'isDefault': false,
+      }}), 201);
+    });
+    final api = CustomerAccountApi(accessToken: 'token', client: client, baseUrl: 'https://api.example.test');
+    final address = await api.createAddress({
+      'label': 'Work',
+      'recipientName': 'Asha',
+      'recipientPhone': '+255700000001',
+      'addressText': 'Morogoro mjini',
+    });
+    expect(captured.method, 'POST');
+    expect(captured.url.path, '/customers/me/addresses');
+    expect(jsonDecode(captured.body)['label'], 'Work');
+    expect(address.id, 'address-2');
+    api.close();
+  });
+
+  test('updateAddress and setDefaultAddress use customer-scoped routes', () async {
+    final paths = <String>[];
+    final methods = <String>[];
+    final client = MockClient((request) async {
+      paths.add(request.url.path);
+      methods.add(request.method);
+      return http.Response(jsonEncode({'data': {
+        'id': 'address-2',
+        'label': 'Office',
+        'recipientName': 'Asha',
+        'recipientPhone': '+255700000001',
+        'addressText': 'Morogoro mjini',
+        'isDefault': true,
+      }}), 200);
+    });
+    final api = CustomerAccountApi(accessToken: 'token', client: client, baseUrl: 'https://api.example.test');
+    final updated = await api.updateAddress('address-2', {'label': 'Office'});
+    final selected = await api.setDefaultAddress('address-2');
+    expect(updated.label, 'Office');
+    expect(selected.isDefault, isTrue);
+    expect(methods, ['PATCH', 'POST']);
+    expect(paths, ['/customers/me/addresses/address-2', '/customers/me/addresses/address-2/default']);
+    api.close();
+  });
+
+  test('deleteAddress sends DELETE to the customer address resource', () async {
+    late http.Request captured;
+    final client = MockClient((request) async {
+      captured = request;
+      return http.Response(jsonEncode({'data': {'id': 'address-2', 'deleted': true}}), 200);
+    });
+    final api = CustomerAccountApi(accessToken: 'token', client: client, baseUrl: 'https://api.example.test');
+    await api.deleteAddress('address-2');
+    expect(captured.method, 'DELETE');
+    expect(captured.url.path, '/customers/me/addresses/address-2');
+    api.close();
+  });
+
 }
