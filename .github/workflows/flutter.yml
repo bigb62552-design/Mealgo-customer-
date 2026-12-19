@@ -20,3 +20,12 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Test
         run: flutter test
+      - name: Install Merchant App dependencies
+        working-directory: apps/merchant_app
+        run: flutter pub get
+      - name: Analyze Merchant App
+        working-directory: apps/merchant_app
+        run: flutter analyze --no-fatal-infos
+      - name: Test Merchant App
+        working-directory: apps/merchant_app
+        run: flutter test
