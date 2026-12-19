@@ -1,33 +1,49 @@
 # MealGo Customer App
 
-Flutter customer-facing food ordering app starter for the MealGo project.
+Flutter customer app prototype for MealGo.
 
-## Current MVP foundation
-- Home screen with categories and trending meals
-- Search meals and restaurants
-- Add/remove meals and update quantities in a local cart
-- Cart subtotal display
-- Profile navigation placeholders
-- Material 3 bottom navigation
+## Design direction
+The customer experience uses the supplied reference direction: warm cream/off-white surfaces, coral-orange highlights, rounded white cards, bold readable headings and food-first layouts.
 
-## Run locally
+## Customer screen inventory (30)
+1. Welcome
+2. Home
+3. Search
+4. Meal details
+5. Restaurant details
+6. Cart
+7. Checkout
+8. Address book
+9. Add address
+10. Payment methods
+11. Place order
+12. Order success
+13. My orders
+14. Order details
+15. Live tracking
+16. Notifications
+17. Favorites
+18. Offers
+19. MealGo Wallet
+20. Transactions
+21. Chat support
+22. Help center
+23. Report issue
+24. Reviews
+25. Rate order
+26. Reorder
+27. Scheduled orders
+28. Group order
+29. Language
+30. Account settings
+
+The inventory is available from the Profile tab. Home, Search and Cart have dedicated implementations; the remaining destinations currently use a shared data-driven screen template with screen-specific content and actions. Dedicated workflows will be implemented incrementally.
+
+## Run
 1. Install Flutter SDK.
 2. Run `flutter pub get`.
 3. Run `flutter analyze`.
 4. Run `flutter run`.
 
-## Project structure
-```
-lib/
-  data/       Sample meal data
-  models/     Meal model
-  screens/    Home, search, cart, profile and app shell
-  state/      Local cart state
-  theme/      App theme
-  widgets/    Reusable meal card
-  app.dart
-  main.dart
-```
-
-## Not yet production-ready
-This is a frontend prototype. Authentication, live merchant menus, order submission, delivery tracking, notifications, payments, backend APIs and database persistence still need implementation. Sample meals and prices are demonstration data, not live merchant listings.
+## Prototype limitations
+Demo meals/prices are local sample data. Authentication, APIs, database persistence, real checkout, mobile-money payments, maps/GPS, push notifications, chat service and production order management are not connected. Do not use this prototype to accept real customer payments or orders.
