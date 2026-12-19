@@ -44,7 +44,7 @@ export class OtpChallengeService {
   async verify(challengeId: string, code: string): Promise<boolean> {
     if (
       !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(challengeId) ||
-      !/^\\d{6}$/.test(code)
+      !/^\d{6}$/.test(code)
     ) {
       return false;
     }
