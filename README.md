@@ -1,49 +1,36 @@
 # MealGo Customer App
 
-Flutter customer app prototype for MealGo.
+Flutter customer-facing app prototype for MealGo, using the supplied food-app visual reference.
 
-## Design direction
-The customer experience uses the supplied reference direction: warm cream/off-white surfaces, coral-orange highlights, rounded white cards, bold readable headings and food-first layouts.
+## Visual system
+- Coral accent: #FF6B4A
+- Warm cream background: #FFF9F4
+- White rounded content cards and soft surfaces
+- Bold, readable headings and food-first content
+- Consistent spacing and rounded controls
 
-## Customer screen inventory (30)
-1. Welcome
-2. Home
-3. Search
-4. Meal details
-5. Restaurant details
-6. Cart
-7. Checkout
-8. Address book
-9. Add address
-10. Payment methods
-11. Place order
-12. Order success
-13. My orders
-14. Order details
-15. Live tracking
-16. Notifications
-17. Favorites
-18. Offers
-19. MealGo Wallet
-20. Transactions
-21. Chat support
-22. Help center
-23. Report issue
-24. Reviews
-25. Rate order
-26. Reorder
-27. Scheduled orders
-28. Group order
-29. Language
-30. Account settings
+## 30 customer destinations
+Welcome, Home, Search, Meal Details, Restaurant Details, Cart, Checkout, Address Book, Add Address, Payment Methods, Place Order, Order Success, My Orders, Order Details, Live Tracking, Notifications, Favorites, Offers, MealGo Wallet, Transactions, Chat Support, Help Center, Report Issue, Reviews, Rate Order, Reorder, Scheduled Orders, Group Order, Language and Account Settings.
 
-The inventory is available from the Profile tab. Home, Search and Cart have dedicated implementations; the remaining destinations currently use a shared data-driven screen template with screen-specific content and actions. Dedicated workflows will be implemented incrementally.
+The 30 destinations are reachable from the Profile tab. Home, Search and Cart are implemented as dedicated app screens. The remaining destinations have screen-specific layouts and local preview interactions, including meal selection, quantity controls, address and contact forms, payment-method selection, rating controls, tracking status, wallet preview, support/report forms and scheduling/group-order forms.
 
-## Run
-1. Install Flutter SDK.
-2. Run `flutter pub get`.
-3. Run `flutter analyze`.
-4. Run `flutter run`.
+## Current working functionality
+- Browse demo meals and search meal/restaurant names.
+- Add meals to a shared in-memory cart.
+- Increase/decrease quantities and calculate subtotal.
+- Open the checkout preview from the cart.
+- Navigate to all 30 customer destinations.
+- Select a demo payment method and fill feature forms.
+- Use coral/cream design styling based on the supplied reference.
+- Unit tests cover cart add/remove/clear and subtotal calculations.
 
-## Prototype limitations
-Demo meals/prices are local sample data. Authentication, APIs, database persistence, real checkout, mobile-money payments, maps/GPS, push notifications, chat service and production order management are not connected. Do not use this prototype to accept real customer payments or orders.
+## Run and verify
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+## Important production gaps
+This repository is still a frontend prototype. It does not yet connect to a production backend, PostgreSQL database, authentication, real merchant catalogue, payment gateway/mobile-money APIs, GPS/maps, push notifications, live chat, order dispatch or rider tracking. Wallet balance and sample meals/prices are mock data. Checkout and form submissions do not create real orders or charge money. Do not use this build to process real customer payments or orders.
