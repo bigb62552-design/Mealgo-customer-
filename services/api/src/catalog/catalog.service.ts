@@ -20,7 +20,6 @@ export interface MealRecord {
   branch_name: string;
   merchant_id: string;
   merchant_name: string;
-  total: string;
 }
 
 export interface MealSearch {
@@ -45,53 +44,62 @@ export class CatalogService {
   }
 
   async searchMeals(filters: MealSearch): Promise<{
-    items: Omit<MealRecord, 'total'>[];
+    items: MealRecord[];
     page: number;
     limit: number;
     total: number;
+    totalPages: number;
   }> {
     const conditions = ['m.is_available = true', 'b.is_open = true'];
-    const parameters: unknown[] = [];
+    const filterParameters: unknown[] = [];
 
     if (filters.query) {
-      parameters.push(`%${filters.query}%`);
-      conditions.push(`(m.name ILIKE $${parameters.length} OR COALESCE(m.description, '') ILIKE $${parameters.length} OR br.display_name ILIKE $${parameters.length})`);
+      filterParameters.push(`%${filters.query}%`);
+      conditions.push(`(m.name ILIKE $1 OR COALESCE(m.description, '') ILIKE $1 OR br.display_name ILIKE $1)`);
     }
     if (filters.categoryId) {
-      parameters.push(filters.categoryId);
-      conditions.push(`m.category_id = $${parameters.length}`);
+      filterParameters.push(filters.categoryId);
+      conditions.push(`m.category_id = $${filterParameters.length}`);
     }
     if (filters.branchId) {
-      parameters.push(filters.branchId);
-      conditions.push(`m.branch_id = $${parameters.length}`);
+      filterParameters.push(filters.branchId);
+      conditions.push(`m.branch_id = $${filterParameters.length}`);
     }
 
     const where = conditions.join(' AND ');
-    parameters.push(filters.limit, (filters.page - 1) * filters.limit);
+    const countRows = await this.database.query<{ total: string }>(
+      `SELECT COUNT(*)::text AS total
+       FROM meals m
+       JOIN merchant_branches b ON b.id = m.branch_id
+       JOIN merchants br ON br.id = b.merchant_id
+       WHERE ${where}`,
+      filterParameters,
+    );
+    const total = Number(countRows[0]?.total ?? 0);
 
-    const rows = await this.database.query<MealRecord>(
+    const pageParameters = [...filterParameters, filters.limit, (filters.page - 1) * filters.limit];
+    const items = await this.database.query<MealRecord>(
       `SELECT
          m.id, m.name, m.description, m.image_url, m.price_tzs,
          m.category_id, c.name AS category_name,
          b.id AS branch_id, b.name AS branch_name,
-         br.id AS merchant_id, br.display_name AS merchant_name,
-         COUNT(*) OVER()::text AS total
+         br.id AS merchant_id, br.display_name AS merchant_name
        FROM meals m
        JOIN merchant_branches b ON b.id = m.branch_id
        JOIN merchants br ON br.id = b.merchant_id
        LEFT JOIN categories c ON c.id = m.category_id
        WHERE ${where}
        ORDER BY m.created_at DESC, m.name ASC
-       LIMIT $${parameters.length - 1} OFFSET $${parameters.length}`,
-      parameters,
+       LIMIT $${pageParameters.length - 1} OFFSET $${pageParameters.length}`,
+      pageParameters,
     );
 
-    const total = rows.length > 0 ? Number(rows[0].total) : 0;
     return {
-      items: rows.map(({ total: _total, ...meal }) => meal),
+      items,
       page: filters.page,
       limit: filters.limit,
       total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / filters.limit),
     };
   }
 }
