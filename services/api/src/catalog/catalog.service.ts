@@ -22,6 +22,14 @@ export interface MealRecord {
   merchant_name: string;
 }
 
+export interface MerchantSummary {
+  id: string;
+  display_name: string;
+  logo_url: string | null;
+  branch_count: string;
+  meal_count: string;
+}
+
 export interface MealSearch {
   query?: string;
   categoryId?: string;
@@ -40,6 +48,25 @@ export class CatalogService {
        FROM categories
        WHERE is_active = true
        ORDER BY sort_order ASC, name ASC`,
+    );
+  }
+
+  async getMerchants(limit: number): Promise<MerchantSummary[]> {
+    return this.database.query<MerchantSummary>(
+      `SELECT
+         br.id,
+         br.display_name,
+         br.logo_url,
+         COUNT(DISTINCT b.id)::text AS branch_count,
+         COUNT(m.id)::text AS meal_count
+       FROM merchants br
+       JOIN merchant_branches b ON b.merchant_id = br.id AND b.is_open = true
+       LEFT JOIN meals m ON m.branch_id = b.id AND m.is_available = true
+       GROUP BY br.id, br.display_name, br.logo_url
+       HAVING COUNT(m.id) > 0
+       ORDER BY br.display_name ASC
+       LIMIT $1`,
+      [limit],
     );
   }
 
