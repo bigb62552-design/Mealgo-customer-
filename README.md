@@ -1,4 +1,14 @@
-# MealGo Customer App
+# MealGo Platform
+
+MealGo is organized as four product applications plus a shared NestJS API and PostgreSQL database.
+
+## Applications
+- **Customer App:** repository root Flutter app (`lib/`).
+- **Merchant App:** `apps/merchant_app/` — merchant dashboard, demo order inbox, local menu availability preview and packaging request preview.
+- **Rider App:** `apps/rider_app/` — rider dashboard, demo delivery queue, earnings and account entry points.
+- **Admin App:** `apps/admin_app/` — overview, order operations, approvals, finance and settings UI foundation.
+
+Merchant, Rider and Admin apps currently use demo data or placeholder modules; none is connected to production identity, authorization or live operations.
 
 Flutter customer-facing app prototype for MealGo, using the supplied food-app visual reference.
 
@@ -38,14 +48,14 @@ A NestJS + TypeScript API foundation lives in `services/api/`. It includes:
 - `GET /api/v1/merchants` — merchants with open branches and available meals.
 - `GET /api/v1/meals` — searchable, filterable and paginated meals from open branches.
 
-Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes.
+Catalogue search uses parameterized SQL. Pagination totals are calculated independently of the requested page, so empty later pages still report the correct total. Migration 004 adds supporting catalogue indexes. Migration 005 adds merchant packaging request and rider delivery event tables; API authorization is required before enabling writes.
 
 ### Start locally with Docker
 1. Install Docker Engine/Desktop with Compose.
 2. From the repository root, run `docker compose up --build`.
 3. Apply the database migrations in order:
    ```bash
-   for migration in database/migrations/00{1,2,3,4}_*.sql; do
+   for migration in database/migrations/00{1,2,3,4,5}_*.sql; do
      docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < "$migration"
    done
    ```
@@ -62,7 +72,7 @@ The local database starts empty. After applying migrations, load clearly labelle
 - [Authentication security notes](services/api/src/auth/README.md)
 - [Customer catalogue API](services/api/src/catalog/README.md)
 
-Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, and 004 catalogue indexes. Migration 003 depends on the timestamp trigger function created in migration 002.
+Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, 004 catalogue indexes, and 005 packaging/delivery events. Migration 003 depends on the timestamp trigger function created in migration 002.
 
 ## Flutter catalogue connection
 The Customer Home and Search screens now request meals from the API and parse the returned TZS prices and merchant names. If the API cannot be reached, the app falls back to clearly labelled sample meals; those samples are not live merchant listings.
@@ -79,3 +89,14 @@ flutter run --dart-define=MEALGO_API_BASE_URL=http://10.0.2.2:3000/api/v1
 
 ## Production gaps
 This is still a prototype and backend foundation. There is no production authentication/OTP delivery, role authorization, order creation/lifecycle, payment provider, refund flow, GPS dispatch, maps, push notifications, live chat, or deployed infrastructure. The Flutter checkout and wallet are previews and do not charge money or create real orders. No successful build, test run, or deployment has yet been confirmed in this workspace.
+
+
+## Separate app commands
+Run each app from its own directory:
+```bash
+cd apps/merchant_app && flutter pub get && flutter run
+cd apps/rider_app && flutter pub get && flutter run
+cd apps/admin_app && flutter pub get && flutter run
+```
+
+The GitHub Actions workflow checks the root Customer app and each separate app. A workflow run must finish with a successful conclusion before CI is described as green. UI previews and committed SQL are not proof of live server functionality.
