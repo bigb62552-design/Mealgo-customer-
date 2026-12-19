@@ -4,6 +4,7 @@ import 'merchant_discovery_screen.dart';
 import '../services/catalog_api.dart';
 import '../state/cart_store.dart';
 import '../widgets/meal_card.dart';
+import '../widgets/mealgo_logo.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.cartStore, required this.onSearch});
@@ -43,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
     children: [
       Row(children: [
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('MealGo', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
+          MealGoLogo(),
           SizedBox(height: 3),
           Text('Delivering happiness to your door', style: TextStyle(color: Colors.black54, fontSize: 12)),
         ])),
