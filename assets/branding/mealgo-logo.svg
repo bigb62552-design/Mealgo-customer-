@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" role="img" aria-labelledby="title desc">
+  <title id="title">MealGo</title>
+  <desc id="desc">MealGo food delivery logo: coral rounded square with a white plate and forward-moving fork, followed by the MealGo wordmark.</desc>
+  <rect x="8" y="8" width="164" height="164" rx="42" fill="#FF6B4A"/>
+  <circle cx="90" cy="90" r="49" fill="none" stroke="#FFF9F4" stroke-width="10"/>
+  <path d="M78 49v34M66 49v20M90 49v20M66 69c0 12 5 18 12 18s12-6 12-18M78 87v42" fill="none" stroke="#FFF9F4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M111 50c-10 15-13 28-13 43v36" fill="none" stroke="#FFF9F4" stroke-width="8" stroke-linecap="round"/>
+  <path d="M108 125l-10 10 10 10" fill="none" stroke="#FFF9F4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="202" y="112" font-family="Inter, Arial, sans-serif" font-size="82" font-weight="800" letter-spacing="-4" fill="#24201F">Meal<tspan fill="#FF6B4A">Go</tspan></text>
+</svg>
