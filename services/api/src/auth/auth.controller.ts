@@ -53,7 +53,7 @@ export class AuthController {
 
     return { data: {
       challengeId: challenge.challengeId,
-      destination: phone.replace(/(\\+\\d{2})\\d+(\\d{3})$/, '$1••••••$2'),
+      destination: phone.replace(/(\+\d{2})\d+(\d{3})$/, '$1••••••$2'),
       expiresIn: 300,
       delivery: 'sent',
     } };
@@ -71,6 +71,9 @@ export class AuthController {
     );
     const challenge = rows[0];
     if (!challenge) throw new BadRequestException('The code is invalid or expired');
+    if (challenge.purpose === 'sign_up' && !body.fullName?.trim()) {
+      throw new BadRequestException('Full name is required to finish registration');
+    }
     if (!(await this.challenges.verify(body.challengeId, body.code))) {
       throw new BadRequestException('The code is invalid or expired');
     }
@@ -78,9 +81,6 @@ export class AuthController {
     let account: { id: string; role: string; status: string } | undefined;
     if (challenge.purpose === 'sign_up') {
       const fullName = body.fullName?.trim();
-      if (!fullName) {
-        throw new BadRequestException('Full name is required; request a new verification code');
-      }
       const created = await this.db.query<{ id: string; role: string; status: string }>(
         `INSERT INTO accounts (id, role, status, full_name, phone_e164)
          VALUES ($1, 'customer', 'active', $2, $3)
