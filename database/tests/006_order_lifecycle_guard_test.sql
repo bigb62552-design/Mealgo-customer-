@@ -38,7 +38,7 @@ BEGIN
     subtotal_tzs, delivery_fee_tzs, discount_tzs, tax_tzs, total_tzs
   )
   VALUES (
-    'TEST-' || replace(gen_random_uuid()::text, '-', ''),
+    'TEST-' || left(replace(gen_random_uuid()::text, '-', ''), 27),
     customer_id, branch_id_value, '{"address":"Test address"}'::jsonb,
     10000, 1000, 0, 0, 11000
   )
