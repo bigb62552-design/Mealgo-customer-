@@ -70,7 +70,7 @@ test('rate limiter rejects requests after a configured limit is exceeded', async
   const limiter = new OtpRateLimitService(database);
   await assert.rejects(
     limiter.consume('+255700000001', '203.0.113.10'),
-    (error) => error.status === 429,
+    (error) => error.getStatus?.() === 429,
   );
 });
 
