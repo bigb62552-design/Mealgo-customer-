@@ -1,6 +1,5 @@
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, NotFoundException, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { IsEmail, IsIn, IsLatitude, IsLongitude, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
-import { Request } from 'express';
 import { AuthenticatedAccount, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { DatabaseService } from '../database/database.service';
 
@@ -28,7 +27,7 @@ class UpdateAddressDto {
   @IsOptional() @IsLatitude() latitude?: number;
   @IsOptional() @IsLongitude() longitude?: number;
 }
-type CustomerRequest = Request & { user: AuthenticatedAccount };
+type CustomerRequest = { user: AuthenticatedAccount };
 
 @Controller('customers/me')
 @UseGuards(JwtAuthGuard)
