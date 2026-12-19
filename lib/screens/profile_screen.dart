@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'feature_screens.dart';
 import '../state/cart_store.dart';
+import '../widgets/mealgo_logo.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.cartStore});
   final CartStore cartStore;
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
-    const Text('My profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+    const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [MealGoLogo(compact: true), Text('My profile', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900))]),
     const SizedBox(height: 24),
     const CircleAvatar(radius: 38, backgroundColor: Color(0xFFFFE3DB), child: Icon(Icons.person, size: 42, color: Color(0xFF24201F))),
     const SizedBox(height: 10),
