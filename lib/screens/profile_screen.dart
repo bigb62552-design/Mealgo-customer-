@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'feature_screens.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -6,23 +7,19 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
     const Text('My profile', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
     const SizedBox(height: 24),
-    const CircleAvatar(radius: 38, backgroundColor: Color(0xFFFFE9A3), child: Icon(Icons.person, size: 42, color: Colors.black)),
+    const CircleAvatar(radius: 38, backgroundColor: Color(0xFFFFE3DB), child: Icon(Icons.person, size: 42, color: Color(0xFF24201F))),
     const SizedBox(height: 10),
     const Center(child: Text('Welcome to MealGo', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
     const Center(child: Text('Sign in to manage your orders', style: TextStyle(color: Colors.black54))),
-    const SizedBox(height: 24),
-    _ProfileItem(icon: Icons.receipt_long_outlined, title: 'My orders'),
-    _ProfileItem(icon: Icons.location_on_outlined, title: 'Saved addresses'),
-    _ProfileItem(icon: Icons.support_agent, title: 'Help & support'),
-    _ProfileItem(icon: Icons.language, title: 'Language'),
-    _ProfileItem(icon: Icons.info_outline, title: 'About MealGo'),
+    const SizedBox(height: 20),
+    const Text('ALL 30 CUSTOMER SCREENS', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: .5)),
+    const SizedBox(height: 8),
+    ...mealGoCustomerScreens.map((info) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(info.icon, color: const Color(0xFFFF6B4A)),
+      title: Text(info.title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MealGoFeatureScreen(info: info))),
+    )),
   ]);
-}
-
-class _ProfileItem extends StatelessWidget {
-  const _ProfileItem({required this.icon, required this.title});
-  final IconData icon;
-  final String title;
-  @override
-  Widget build(BuildContext context) => ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_right), onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title will be available in a later phase.'))));
 }
