@@ -43,3 +43,22 @@ This repository is still a frontend prototype. It does not yet connect to a prod
 - [Backend service implementation plan](services/api/README.md)
 
 These documents define the intended shared platform for Customer, Merchant, Rider and Admin. They are architecture and implementation specifications; backend endpoints, database migrations, payment providers and production integrations are not yet deployed.
+
+
+## Backend foundation added
+A NestJS + TypeScript API foundation now lives in `services/api/`. It includes a PostgreSQL connection service and a database-backed health endpoint at `GET /api/v1/health`. A local PostgreSQL + API Docker Compose setup is provided at the repository root.
+
+### Start locally with Docker
+1. Install Docker Desktop or Docker Engine with Compose.
+2. From the repository root, run:
+   ```bash
+   docker compose up --build
+   ```
+3. Check `http://localhost:3000/api/v1/health`.
+
+The local database starts empty. Apply `database/migrations/001_initial_schema.sql` to create the initial tables, for example:
+```bash
+docker compose exec -T postgres psql -U mealgo -d mealgo < database/migrations/001_initial_schema.sql
+```
+
+For local use, change the default database password before exposing any service beyond your own machine. Never use the committed example password in production.
