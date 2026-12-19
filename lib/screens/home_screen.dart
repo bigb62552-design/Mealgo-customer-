@@ -23,11 +23,11 @@ class HomeScreen extends StatelessWidget {
       const Text('Deliver to', style: TextStyle(color: Colors.black54, fontSize: 12)),
       const Row(children: [Icon(Icons.location_on, size: 18), SizedBox(width: 4), Text('Choose your location', style: TextStyle(fontWeight: FontWeight.bold)), Icon(Icons.keyboard_arrow_down)]),
       const SizedBox(height: 20),
-      Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFF191919), borderRadius: BorderRadius.circular(24)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('GOOD FOOD,', style: TextStyle(color: Color(0xFFFFC928), fontWeight: FontWeight.w800, letterSpacing: 1.4)),
-        Text('GOOD MOOD.', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
+      Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: const Color(0xFFFF6B4A), borderRadius: BorderRadius.circular(24)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('FLAVOR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+        Text('CRAFTED WITH LOVE', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
         SizedBox(height: 7),
-        Text('Find your next favourite meal.', style: TextStyle(color: Colors.white70)),
+        Text('Discover delicious meals from restaurants around you.', style: TextStyle(color: Colors.white70)),
       ])),
       const SizedBox(height: 18),
       InkWell(onTap: onSearch, borderRadius: BorderRadius.circular(16), child: const IgnorePointer(child: TextField(decoration: InputDecoration(hintText: 'Search meals or restaurants', prefixIcon: Icon(Icons.search))))),
