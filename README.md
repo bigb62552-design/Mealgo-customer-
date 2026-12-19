@@ -64,5 +64,18 @@ The local database starts empty; the catalogue endpoints return no meals until m
 
 Database migrations must be applied once, in order: 001 initial schema, 002 auth safeguards, 003 role profiles/audit foundations, and 004 catalogue indexes. Migration 003 depends on the timestamp trigger function created in migration 002.
 
+## Flutter catalogue connection
+The Customer Home and Search screens now request meals from the API and parse the returned TZS prices and merchant names. If the API cannot be reached, the app falls back to clearly labelled sample meals; those samples are not live merchant listings.
+
+The API URL can be configured at build/run time:
+- Android emulator default: `http://10.0.2.2:3000/api/v1`.
+- Physical Android phone: pass the computer's reachable LAN address, for example `--dart-define=MEALGO_API_BASE_URL=http://192.168.1.10:3000/api/v1`, while both devices are on the same network and the API port is reachable.
+- Production: use the deployed HTTPS API URL. No production API server is currently configured by this repository.
+
+Example:
+```bash
+flutter run --dart-define=MEALGO_API_BASE_URL=http://10.0.2.2:3000/api/v1
+```
+
 ## Production gaps
 This is still a prototype and backend foundation. There is no production authentication/OTP delivery, role authorization, order creation/lifecycle, payment provider, refund flow, GPS dispatch, maps, push notifications, live chat, or deployed infrastructure. The Flutter checkout and wallet are previews and do not charge money or create real orders. No successful build, test run, or deployment has yet been confirmed in this workspace.
