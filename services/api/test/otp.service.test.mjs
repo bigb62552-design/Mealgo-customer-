@@ -80,3 +80,127 @@ test('rate limiter rejects missing destination or client IP', async () => {
   await assert.rejects(limiter.consume('', '203.0.113.10'));
   await assert.rejects(limiter.consume('+255700000001', ''));
 });
+
+
+test('challenge creation rate-limits before persisting an HMAC-only challenge', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  const otp = new OtpService();
+  const calls = [];
+  const database = {
+    async query(sql, parameters) {
+      calls.push({ sql, parameters });
+      return [];
+    },
+  };
+  const rateLimit = {
+    async consume(destination, ip) {
+      calls.push({ rateLimit: [destination, ip] });
+      return 'a'.repeat(64);
+    },
+  };
+  const challenges = new OtpChallengeService(database, otp, rateLimit);
+  const created = await challenges.create(
+    { destination: ' +255700000001 ', purpose: 'sign_in' },
+    '203.0.113.10',
+  );
+
+  assert.match(created.challengeId, /^[0-9a-f-]{36}$/i);
+  assert.match(created.code, /^\\d{6}$/);
+  assert.deepEqual(calls[0].rateLimit, ['+255700000001', '203.0.113.10']);
+  assert.match(calls[1].sql, /INSERT INTO auth_otp_challenges/);
+  assert.equal(calls[1].parameters[3], 'sign_in');
+  assert.equal(calls[1].parameters[4], otp.hash(created.challengeId, created.code));
+  assert.notEqual(calls[1].parameters[4], created.code);
+  assert.equal(calls[1].parameters[5], 'a'.repeat(64));
+});
+
+test('challenge creation does not write a challenge when rate limiting fails', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  let writes = 0;
+  const database = { async query() { writes += 1; return []; } };
+  const rateLimit = { async consume() { throw new Error('rate limited'); } };
+  const challenges = new OtpChallengeService(database, new OtpService(), rateLimit);
+
+  await assert.rejects(
+    challenges.create({ destination: '+255700000001', purpose: 'sign_in' }, '203.0.113.10'),
+    /rate limited/,
+  );
+  assert.equal(writes, 0);
+});
+
+test('challenge verification consumes a correct code once using a conditional update', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  const otp = new OtpService();
+  const challengeId = 'challenge-once';
+  const code = '123456';
+  const calls = [];
+  const database = {
+    async query(sql, parameters) {
+      calls.push({ sql, parameters });
+      if (sql.includes('SELECT otp_hash')) return [{ otp_hash: otp.hash(challengeId, code) }];
+      if (sql.includes('UPDATE auth_otp_challenges')) return [{ consumed: true }];
+      throw new Error('Unexpected SQL');
+    },
+  };
+  const challenges = new OtpChallengeService(database, otp, { async consume() {} });
+
+  assert.equal(await challenges.verify(challengeId, code), true);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].sql, /consumed_at IS NULL/);
+  assert.match(calls[1].sql, /attempts < max_attempts/);
+  assert.equal(calls[1].parameters[1], true);
+});
+
+test('wrong OTP increments an attempt but does not consume the challenge', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  const otp = new OtpService();
+  const challengeId = 'challenge-wrong';
+  let updateParameters;
+  const database = {
+    async query(sql, parameters) {
+      if (sql.includes('SELECT otp_hash')) return [{ otp_hash: otp.hash(challengeId, '123456') }];
+      if (sql.includes('UPDATE auth_otp_challenges')) {
+        updateParameters = parameters;
+        return [{ consumed: false }];
+      }
+      throw new Error('Unexpected SQL');
+    },
+  };
+  const challenges = new OtpChallengeService(database, otp, { async consume() {} });
+
+  assert.equal(await challenges.verify(challengeId, '999999'), false);
+  assert.equal(updateParameters[1], false);
+});
+
+test('expired, exhausted, or already consumed challenge is rejected without update', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  let updates = 0;
+  const database = {
+    async query(sql) {
+      if (sql.includes('SELECT otp_hash')) return [];
+      if (sql.includes('UPDATE auth_otp_challenges')) updates += 1;
+      return [];
+    },
+  };
+  const challenges = new OtpChallengeService(database, new OtpService(), { async consume() {} });
+
+  assert.equal(await challenges.verify('unavailable-challenge', '123456'), false);
+  assert.equal(updates, 0);
+});
+
+test('a concurrent verification losing the conditional update cannot report success', async () => {
+  const { OtpChallengeService } = await import('../dist/auth/otp-challenge.service.js');
+  const otp = new OtpService();
+  const challengeId = 'challenge-race';
+  const code = '654321';
+  const database = {
+    async query(sql) {
+      if (sql.includes('SELECT otp_hash')) return [{ otp_hash: otp.hash(challengeId, code) }];
+      if (sql.includes('UPDATE auth_otp_challenges')) return [];
+      throw new Error('Unexpected SQL');
+    },
+  };
+  const challenges = new OtpChallengeService(database, otp, { async consume() {} });
+
+  assert.equal(await challenges.verify(challengeId, code), false);
+});
