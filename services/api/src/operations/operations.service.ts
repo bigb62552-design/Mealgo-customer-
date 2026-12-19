@@ -1,0 +1,142 @@
+import { ForbiddenException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+import { AuthenticatedAccount } from '../auth/jwt-auth.guard';
+
+@Injectable()
+export class OperationsService {
+  constructor(private readonly db: DatabaseService) {}
+
+  async merchantOrders(user: AuthenticatedAccount, status?: string) {
+    const rows = await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status,
+              o.total_tzs AS "totalTzs", o.created_at AS "createdAt",
+              o.delivery_address_snapshot AS "deliveryAddress",
+              b.id AS "branchId", b.name AS "branchName",
+              COUNT(oi.id)::int AS "itemCount"
+       FROM orders o
+       JOIN merchant_branches b ON b.id = o.branch_id
+       JOIN merchants m ON m.id = b.merchant_id
+       LEFT JOIN order_items oi ON oi.order_id = o.id
+       WHERE m.owner_account_id = $1 AND ($2::text IS NULL OR o.status::text = $2)
+       GROUP BY o.id, b.id, b.name
+       ORDER BY o.created_at ASC LIMIT 100`,
+      [user.id, status ?? null],
+    );
+    return { data: rows };
+  }
+
+  async merchantOrderDetail(user: AuthenticatedAccount, orderId: string) {
+    const rows = await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status,
+              o.total_tzs AS "totalTzs", o.delivery_address_snapshot AS "deliveryAddress",
+              o.customer_note AS "customerNote", b.name AS "branchName"
+       FROM orders o JOIN merchant_branches b ON b.id = o.branch_id
+       JOIN merchants m ON m.id = b.merchant_id
+       WHERE m.owner_account_id = $1 AND o.id = $2::uuid`,
+      [user.id, orderId],
+    );
+    if (!rows[0]) throw new NotFoundException('Order not found');
+    const items = await this.db.query(
+      'SELECT meal_name_snapshot AS "mealName", unit_price_tzs AS "unitPriceTzs", quantity, line_total_tzs AS "lineTotalTzs" FROM order_items WHERE order_id = $1',
+      [orderId],
+    );
+    return { data: { order: rows[0], items } };
+  }
+
+  async merchantTransition(user: AuthenticatedAccount, orderId: string, action: string) {
+    const transitions: Record<string, string> = {
+      accept: 'accepted', prepare: 'preparing', ready: 'ready_for_pickup',
+      reject: 'rejected', confirm: 'confirmed',
+    };
+    const next = transitions[action];
+    if (!next) throw new BadRequestException('Unsupported merchant action');
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
+      const result = await client.query(
+        `UPDATE orders o SET status = $3::order_status
+         FROM merchant_branches b, merchants m
+         WHERE o.id = $1::uuid AND o.branch_id = b.id AND b.merchant_id = m.id
+           AND m.owner_account_id = $2
+           AND ((o.status = 'pending_confirmation' AND $3 IN ('confirmed','accepted','rejected'))
+             OR (o.status = 'confirmed' AND $3 IN ('accepted','rejected'))
+             OR (o.status = 'accepted' AND $3 = 'preparing')
+             OR (o.status = 'preparing' AND $3 = 'ready_for_pickup'))
+         RETURNING o.id, o.order_number AS "orderNumber", o.status`,
+        [orderId, user.id, next],
+      );
+      if (!result.rows[0]) throw new BadRequestException('Order not found, not yours, or action is invalid for its current status');
+      return { data: { order: result.rows[0] } };
+    });
+  }
+
+  async riderAvailableOrders() {
+    return { data: await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
+              b.name AS "branchName", b.address_text AS "pickupAddress",
+              o.delivery_address_snapshot AS "deliveryAddress"
+       FROM orders o JOIN merchant_branches b ON b.id = o.branch_id
+       WHERE o.status = 'ready_for_pickup'
+       ORDER BY o.created_at ASC LIMIT 50`,
+    ) };
+  }
+
+  async riderMyOrders(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
+              o.delivery_address_snapshot AS "deliveryAddress", b.name AS "branchName",
+              b.address_text AS "pickupAddress"
+       FROM orders o JOIN merchant_branches b ON b.id = o.branch_id
+       WHERE o.rider_id = $1 AND o.status IN ('rider_assigned','picked_up')
+       ORDER BY o.updated_at DESC LIMIT 50`,
+      [user.id],
+    ) };
+  }
+
+  async riderClaim(user: AuthenticatedAccount, orderId: string) {
+    return this.db.transaction(async (client) => {
+      const profile = await client.query(
+        "SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true FOR UPDATE",
+        [user.id],
+      );
+      if (!profile.rows[0]) throw new ForbiddenException('Approved and available rider profile required');
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
+      const result = await client.query(
+        `UPDATE orders SET rider_id = $2, status = 'rider_assigned'
+         WHERE id = $1::uuid AND status = 'ready_for_pickup' AND rider_id IS NULL
+         RETURNING id, order_number AS "orderNumber", status`,
+        [orderId, user.id],
+      );
+      if (!result.rows[0]) throw new BadRequestException('Order is no longer available');
+      return { data: { order: result.rows[0] } };
+    });
+  }
+
+  async riderCompleteStep(user: AuthenticatedAccount, orderId: string, action: string) {
+    const next = action === 'pickup' ? 'picked_up' : action === 'deliver' ? 'delivered' : null;
+    if (!next) throw new BadRequestException('Unsupported rider action');
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
+      const result = await client.query(
+        `UPDATE orders SET status = $3::order_status
+         WHERE id = $1::uuid AND rider_id = $2
+           AND (($3 = 'picked_up' AND status = 'rider_assigned')
+             OR ($3 = 'delivered' AND status = 'picked_up'))
+         RETURNING id, order_number AS "orderNumber", status`,
+        [orderId, user.id, next],
+      );
+      if (!result.rows[0]) throw new BadRequestException('Order not assigned to you or invalid delivery step');
+      return { data: { order: result.rows[0] } };
+    });
+  }
+
+  async riderAvailability(user: AuthenticatedAccount, available: boolean) {
+    const rows = await this.db.query(
+      `UPDATE rider_profiles SET is_available = $2, updated_at = now()
+       WHERE account_id = $1 AND verification_status = 'approved'
+       RETURNING account_id AS "riderId", is_available AS "isAvailable"`,
+      [user.id, available],
+    );
+    if (!rows[0]) throw new ForbiddenException('Approved rider profile required');
+    return { data: rows[0] };
+  }
+}
