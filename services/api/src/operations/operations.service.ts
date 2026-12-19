@@ -72,7 +72,7 @@ export class OperationsService {
   }
 
   async riderAvailableOrders(user: AuthenticatedAccount) {
-    const profile = await this.db.query(\"SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true\", [user.id]);
+    const profile = await this.db.query("SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true", [user.id]);
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
     return { data: await this.db.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
