@@ -5,11 +5,13 @@ import { HealthController } from './health/health.controller';
 import { DatabaseModule } from './database/database.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { AuthModule } from './auth/auth.module';
+import { CustomersModule } from './customers/customers.module';
 
 @Module({
   imports: [
     DatabaseModule,
     AuthModule,
+    CustomersModule,
     CatalogModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
