@@ -23,6 +23,8 @@ Apply in order on a new database:
 5. `005_packaging_and_delivery_events.sql`
 6. `006_order_lifecycle_guard.sql`
 
+A rollback-only PostgreSQL integration test for migration 006 is available at `database/tests/006_order_lifecycle_guard_test.sql`. It checks allowed transitions, rejection of a skipped transition, and automatic actor/status history recording. Run it only against a disposable development/test database after all migrations.
+
 Migration 006 rejects invalid order status transitions and appends each valid change to `order_status_history`. The API should set `LOCAL mealgo.actor_id` to the verified account UUID inside the same database transaction before updating an order. Migrations should be run by a controlled migration job in production. Do not re-run a migration blindly.
 
 ## Critical security rules
