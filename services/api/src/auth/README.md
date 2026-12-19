@@ -1,21 +1,25 @@
-# MealGo authentication and customer identity — implementation notes
+# MealGo authentication foundation
 
-Migration `002_auth_and_customer_safeguards.sql` adds the database foundation for one-time verification challenges and a one-default-address constraint.
+## Implemented
+- OTP challenge storage is defined by database migration 002; OTP delivery and verification endpoints are not yet implemented.
+- `JwtAuthGuard` verifies HS256 access tokens with issuer `mealgo-api`, audience `mealgo-client`, expiration, UUID subject and one of the four MealGo roles.
+- `Roles` decorator and `RolesGuard` enforce role allow-lists on controllers/routes.
+- Authenticated identity is attached to the request as `request.user = { id, role }`. Never accept account IDs or roles from request bodies as authority.
 
-## Intended sign-in flow
+## Protect a route
+Apply `@UseGuards(JwtAuthGuard, RolesGuard)` and `@Roles('merchant')` (or the appropriate role) to a controller or handler. Use the authenticated request identity to scope all database reads and writes. Do not apply role-only checks without JWT authentication.
 
-1. Customer submits a phone number in E.164 format.
-2. API applies rate limits by destination and source IP.
-3. API creates a short-lived challenge and sends a one-time code using a configured SMS provider.
-4. Only a keyed hash of the code is stored in PostgreSQL. The plaintext code is never returned by the API or written to logs.
-5. Customer submits the code. The API checks expiry, attempt limits and whether the challenge was already consumed.
-6. The challenge is consumed atomically, then the API issues a signed access token and a rotating refresh token.
-7. Every customer endpoint obtains the account ID and role from verified token claims, never from a client-supplied account ID.
+## Token contract
+The guard accepts only HS256 tokens signed with `ACCESS_TOKEN_SECRET`, at least 32 characters, and claims:
+- `sub`: account UUID
+- `role`: customer, merchant, rider, or admin
+- `iss`: mealgo-api
+- `aud`: mealgo-client
+- `exp`: required expiry claim
 
-## Not implemented yet
+The guard validates token signature and claims, but does not yet load account status from PostgreSQL or revoke compromised tokens. Implement short access-token lifetimes and refresh-token rotation before production.
 
-This document and migration do not themselves provide sign-in endpoints, SMS delivery, token issuance, refresh-token rotation, password recovery or authorization guards. These require a selected SMS provider, secrets management, cryptographic implementation, rate limiting and automated security tests. Do not enable a fake OTP or a fixed development code in a public deployment.
+## Not implemented / do not misrepresent
+There is no token-issuing endpoint, OTP verification endpoint, SMS provider, refresh-token store/rotation, logout/revocation, account-status check, or complete role-scoped business API yet. Never create a fixed OTP or expose OTP values in responses/logs. Do not expose protected write endpoints until the full sign-in and account-status checks are implemented.
 
-## Customer address authorization
-
-Address list/create/update/delete routes must be scoped to the account ID from a verified customer token. A client must not be allowed to read or change another customer's address by passing a different customer ID.
+Configure a cryptographically random secret in deployment secrets. Do not commit real secrets.
