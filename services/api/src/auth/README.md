@@ -1,7 +1,9 @@
 # MealGo authentication foundation
 
 ## Implemented
-- OTP challenge storage is defined by database migration 002; OTP delivery and verification endpoints are not yet implemented.
+- `OtpService` generates six-digit codes and stores no plaintext OTP; it uses a dedicated HMAC secret and constant-time comparison helper.
+- `OtpChallengeService` persists HMAC-only challenges, expires them after five minutes, increments failed attempts atomically, and consumes a successful challenge once.
+- OTP challenge storage is defined by database migration 002. HTTP endpoints and SMS/email delivery are not yet implemented.
 - `AccessTokenService` issues short-lived (15-minute) HS256 access tokens after a trusted authentication flow has verified the account.
 - `JwtAuthGuard` verifies signature, expiry, issuer, audience, UUID subject and one of the four MealGo roles.
 - `Roles` decorator and `RolesGuard` enforce role allow-lists on controllers/routes.
