@@ -10,6 +10,7 @@ class CatalogApi {
   CatalogApi({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
+  bool lastRequestUsedDemoData = false;
 
   static const _baseUrl = String.fromEnvironment(
     'MEALGO_API_BASE_URL',
@@ -44,8 +45,11 @@ class CatalogApi {
 
   Future<List<Meal>> fetchMealsOrDemo({String query = ''}) async {
     try {
-      return await fetchMeals(query: query);
+      final meals = await fetchMeals(query: query);
+      lastRequestUsedDemoData = false;
+      return meals;
     } catch (_) {
+      lastRequestUsedDemoData = true;
       final normalized = query.toLowerCase();
       return sampleMeals
           .where((meal) => '${meal.name} ${meal.restaurant}'.toLowerCase().contains(normalized))
