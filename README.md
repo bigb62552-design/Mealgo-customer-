@@ -4,14 +4,14 @@ MealGo is a multi-app food-delivery platform foundation: Customer, Merchant, Rid
 
 ## Applications
 - Customer: root Flutter project. Home/Search catalogue can call the API; several other destinations remain previews.
-- Merchant: apps/merchant_app. Dashboard and order inbox use sample data; actions are local previews.
-- Rider: apps/rider_app. Delivery queue and earnings are sample data; mobile availability, delivery progression and GPS are not wired.
-- Admin: apps/admin_app. UI foundation only; screens are not connected to protected admin endpoints.
+- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Menu management and packaging remain previews.
+- Rider: apps/rider_app. OTP sign-in for rider-role accounts, secure token storage, server-backed availability, available/assigned order lists, claim, pickup and delivery actions. Device GPS/background tracking and earnings are not wired.
+- Admin: apps/admin_app. OTP sign-in for admin-role accounts, secure token storage, live platform overview and live order list. Approval queues, finance, refunds and settings are not yet connected.
 
 ## Backend capabilities
 The NestJS API in services/api includes health and catalogue endpoints, OTP authentication foundation, access-token validation and role guards, customer profile/address and order endpoints, merchant/rider operations, customer tracking, admin overview/order/verification endpoints, and PostgreSQL order lifecycle safeguards.
 
-API presence does not mean every mobile app consumes those endpoints. Payment collection/refunds, push notifications, live chat, production maps/dispatch and production deployment are not implemented. SMS requires valid Africa's Talking credentials. Real flows require configured secrets, migrated database, reachable API and authenticated role accounts.
+Merchant, Rider and Admin apps now consume selected protected operations endpoints. API presence does not mean every app workflow is complete. Payment collection/refunds, push notifications, live chat, device GPS/background tracking, production maps/dispatch and production deployment are not implemented. SMS requires valid Africa's Talking credentials. Real flows require configured secrets, migrated database, reachable API and authenticated role accounts.
 
 ## Customer prototype
 - Coral accent #FF6B4A; warm cream #FFF9F4.
