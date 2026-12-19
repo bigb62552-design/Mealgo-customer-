@@ -34,6 +34,20 @@ Authenticated requests use Authorization: Bearer <access-token>. Refresh tokens 
 - POST /orders/{orderId}/reorder — creates a new cart/order draft; it does not reuse old prices.
 - GET /orders/{orderId}/tracking
 
+## Order lifecycle enforcement
+Migration 006 enforces these server-side transitions:
+
+- `pending_confirmation` → `confirmed`, `accepted`, `rejected`, or `cancelled`.
+- `confirmed` → `accepted`, `rejected`, or `cancelled`.
+- `accepted` → `preparing` or `cancelled`.
+- `preparing` → `ready_for_pickup` or `cancelled`.
+- `ready_for_pickup` → `rider_assigned` or `cancelled`.
+- `rider_assigned` → `picked_up` or `cancelled`.
+- `picked_up` → `delivered`.
+- `delivered`, `rejected`, and `cancelled` are terminal states.
+
+Every status update automatically inserts a row into `order_status_history`. The API must set the transaction-local PostgreSQL setting `mealgo.actor_id` to the authenticated account UUID before the update so the actor is recorded. The database trigger is a guardrail, not a substitute for API role/ownership authorization.
+
 ## Merchant operations
 - GET /merchant/orders?status=
 - POST /merchant/orders/{orderId}/accept
