@@ -53,7 +53,7 @@ void main() {
     final api = CustomerOrdersApi(accessToken: 'token', client: client, baseUrl: 'https://api.example.test');
     final order = await api.fetchOrder('order-1');
     expect(order.summary.status, 'delivered');
-    expect(order.totalTzs, 17000);
+    expect(order.summary.totalTzs, 17000);
     expect(order.items.single.mealName, 'Pilau');
     expect(order.statusHistory.single.newStatus, 'delivered');
     api.close();
