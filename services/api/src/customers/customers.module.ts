@@ -29,33 +29,6 @@ class UpdateAddressDto {
 }
 type CustomerRequest = { user: AuthenticatedAccount };
 
-@Controller('customers/me')
-@UseGuards(JwtAuthGuard)
-export class CustomersController {
-  constructor(private readonly service: CustomersService) {}
-  private id(req: CustomerRequest): string {
-    if (req.user.role !== 'customer') throw new ForbiddenException('Customer account required');
-    return req.user.id;
-  }
-  @Get() profile(@Req() req: CustomerRequest) { return this.service.profile(this.id(req)); }
-  @Patch() updateProfile(@Req() req: CustomerRequest, @Body() dto: ProfileDto) {
-    return this.service.updateProfile(this.id(req), dto);
-  }
-  @Get('addresses') addresses(@Req() req: CustomerRequest) { return this.service.addresses(this.id(req)); }
-  @Post('addresses') addAddress(@Req() req: CustomerRequest, @Body() dto: CreateAddressDto) {
-    return this.service.addAddress(this.id(req), dto);
-  }
-  @Patch('addresses/:addressId') updateAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string, @Body() dto: UpdateAddressDto) {
-    return this.service.updateAddress(this.id(req), addressId, dto);
-  }
-  @Post('addresses/:addressId/default') defaultAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string) {
-    return this.service.defaultAddress(this.id(req), addressId);
-  }
-  @Delete('addresses/:addressId') deleteAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string) {
-    return this.service.deleteAddress(this.id(req), addressId);
-  }
-}
-
 export class CustomersService {
   constructor(private readonly db: DatabaseService) {}
   async profile(id: string) {
@@ -118,6 +91,34 @@ export class CustomersService {
   }
   private uuid(value: string) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new NotFoundException('Address not found');
+  }
+}
+
+
+@Controller('customers/me')
+@UseGuards(JwtAuthGuard)
+export class CustomersController {
+  constructor(private readonly service: CustomersService) {}
+  private id(req: CustomerRequest): string {
+    if (req.user.role !== 'customer') throw new ForbiddenException('Customer account required');
+    return req.user.id;
+  }
+  @Get() profile(@Req() req: CustomerRequest) { return this.service.profile(this.id(req)); }
+  @Patch() updateProfile(@Req() req: CustomerRequest, @Body() dto: ProfileDto) {
+    return this.service.updateProfile(this.id(req), dto);
+  }
+  @Get('addresses') addresses(@Req() req: CustomerRequest) { return this.service.addresses(this.id(req)); }
+  @Post('addresses') addAddress(@Req() req: CustomerRequest, @Body() dto: CreateAddressDto) {
+    return this.service.addAddress(this.id(req), dto);
+  }
+  @Patch('addresses/:addressId') updateAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string, @Body() dto: UpdateAddressDto) {
+    return this.service.updateAddress(this.id(req), addressId, dto);
+  }
+  @Post('addresses/:addressId/default') defaultAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string) {
+    return this.service.defaultAddress(this.id(req), addressId);
+  }
+  @Delete('addresses/:addressId') deleteAddress(@Req() req: CustomerRequest, @Param('addressId') addressId: string) {
+    return this.service.deleteAddress(this.id(req), addressId);
   }
 }
 
