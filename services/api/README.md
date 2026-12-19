@@ -11,6 +11,7 @@ NestJS API foundation shared by MealGo Customer, Merchant, Rider and Admin appli
 - CORS uses explicit origins from `CORS_ORIGINS`. In production, configure the exact trusted web origins; the development localhost default is not used.
 - Authentication foundation includes OTP HMAC generation/verification, five-minute challenge persistence, single-use verification, hourly OTP request limits (5 per destination / 10 per client IP), JWT access-token service, and role guards.
 - Native Node.js auth tests cover OTP format/digest verification, keyed rate-limit storage and rejection, challenge creation ordering, failed-attempt behavior, expiry/replay rejection, and conditional single-use consumption.
+- Native Node.js catalogue tests cover parameterized filters, pagination offsets/metadata, empty results, active categories, and open/available merchant listings.
 - Migration `008` adds `cleanup_expired_auth_records()` to remove expired/consumed OTP challenges after 24 hours and stale OTP rate-limit keys after 48 hours. Schedule this function from a trusted maintenance job. These are service-level foundations, not yet public authentication endpoints.
 - Docker Compose for local PostgreSQL and API development.
 
