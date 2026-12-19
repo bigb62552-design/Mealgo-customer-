@@ -29,6 +29,12 @@ export class CatalogController {
     return { data: await this.catalog.getCategories() };
   }
 
+  @Get('merchants')
+  async merchants(@Query('limit') limitValue?: string) {
+    const limit = Math.min(positiveInteger(limitValue, 20, 'limit'), 50);
+    return { data: await this.catalog.getMerchants(limit) };
+  }
+
   @Get('meals')
   async meals(
     @Query('query') query?: string,
