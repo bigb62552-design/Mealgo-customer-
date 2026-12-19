@@ -290,7 +290,8 @@ At the time this specification is added:
 - Several Customer destinations are preview/placeholder screens; they are not complete workflows.
 - Backend authentication, real payment processing, order lifecycle, production dispatch, real-time tracking and notification delivery are not yet complete.
 - Merchant App now has an initial Flutter foundation: dashboard, demo order inbox with local preview transitions, sample menu and settings entry points. It is not a complete product and is not connected to live merchant services.
-- Rider App and Admin Dashboard are not yet implemented as application foundations.
+- Rider App now has an initial Flutter foundation under `apps/rider_app`: dashboard, demo delivery queue with local accept state, earnings and account entry points. It is not connected to dispatch, GPS, rider verification or payout services.
+- Admin App now has an initial Flutter foundation under `apps/admin_app`: overview, order operations, approvals, finance and settings sections. These are UI placeholders only; there is no production admin authentication, role-based access control or live data.
 - Demo catalog SQL has been committed but must be run against a database to verify it.
 - CI must be checked for a completed successful run; a queued run is not a passing test.
 
