@@ -12,7 +12,7 @@ export class OtpService {
   }
 
   hash(challengeId: string, code: string): string {
-    if (!/^\\d{6}$/.test(code)) {
+    if (!/^\d{6}$/.test(code)) {
       throw new Error('OTP must contain exactly six digits');
     }
     const secret = process.env.OTP_HMAC_SECRET;
@@ -27,7 +27,7 @@ export class OtpService {
   }
 
   verify(challengeId: string, code: string, expectedHash: string): boolean {
-    if (!/^\\d{6}$/.test(code) || !/^[a-f0-9]{64}$/i.test(expectedHash)) {
+    if (!/^\d{6}$/.test(code) || !/^[a-f0-9]{64}$/i.test(expectedHash)) {
       return false;
     }
     const actual = Buffer.from(this.hash(challengeId, code), 'hex');
