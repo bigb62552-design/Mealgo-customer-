@@ -1,12 +1,27 @@
 import 'package:flutter/material.dart';
-import '../data/sample_data.dart';
+import '../models/meal.dart';
+import '../services/catalog_api.dart';
 import '../state/cart_store.dart';
 import '../widgets/meal_card.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.cartStore, required this.onSearch});
   final CartStore cartStore;
   final VoidCallback onSearch;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final CatalogApi _catalogApi = CatalogApi();
+  late Future<List<Meal>> _mealsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _mealsFuture = _catalogApi.fetchMealsOrDemo();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +45,7 @@ class HomeScreen extends StatelessWidget {
         Text('Discover delicious meals from restaurants around you.', style: TextStyle(color: Colors.white70)),
       ])),
       const SizedBox(height: 18),
-      InkWell(onTap: onSearch, borderRadius: BorderRadius.circular(16), child: const IgnorePointer(child: TextField(decoration: InputDecoration(hintText: 'Search meals or restaurants', prefixIcon: Icon(Icons.search))))),
+      InkWell(onTap: widget.onSearch, borderRadius: BorderRadius.circular(16), child: const IgnorePointer(child: TextField(decoration: InputDecoration(hintText: 'Search meals or restaurants', prefixIcon: Icon(Icons.search))))),
       const SizedBox(height: 24),
       const Text('Popular categories', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
@@ -40,7 +55,19 @@ class HomeScreen extends StatelessWidget {
       const SizedBox(height: 18),
       const Text('Trending near you', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),
-      ...sampleMeals.take(4).map((meal) => MealCard(meal: meal, cartStore: cartStore)),
+      FutureBuilder<List<Meal>>(
+        future: _mealsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          }
+          final meals = snapshot.data ?? const <Meal>[];
+          if (meals.isEmpty) {
+            return const Padding(padding: EdgeInsets.all(16), child: Text('No meals are available yet. Please check again later.'));
+          }
+          return Column(children: meals.take(4).map((meal) => MealCard(meal: meal, cartStore: widget.cartStore)).toList());
+        },
+      ),
     ]);
   }
 }
