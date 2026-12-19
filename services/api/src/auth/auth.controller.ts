@@ -33,7 +33,7 @@ export class AuthController {
       throw new ConflictException('An account already uses this phone number');
     }
     if (body.purpose === 'sign_in' &&
-        (!existing[0] || existing[0].role !== 'customer' || existing[0].status !== 'active')) {
+        (!existing[0] || !['customer', 'merchant', 'rider', 'admin'].includes(existing[0].role) || existing[0].status !== 'active')) {
       throw new NotFoundException('No active customer account was found for this phone number');
     }
 
@@ -93,7 +93,7 @@ export class AuthController {
     } else if (challenge.purpose === 'sign_in') {
       const found = await this.db.query<{ id: string; role: string; status: string }>(
         `SELECT id, role, status FROM accounts
-         WHERE id = $1 AND phone_e164 = $2 AND role = 'customer' AND status = 'active'`,
+         WHERE id = $1 AND phone_e164 = $2 AND role IN ('customer', 'merchant', 'rider', 'admin') AND status = 'active'`,
         [challenge.accountId, challenge.destination],
       );
       account = found[0];
@@ -101,7 +101,7 @@ export class AuthController {
       throw new ForbiddenException('This OTP purpose is not available through this endpoint');
     }
 
-    if (!account || account.status !== 'active' || account.role !== 'customer') {
+    if (!account || account.status !== 'active' || !['customer', 'merchant', 'rider', 'admin'].includes(account.role)) {
       throw new ForbiddenException('This account cannot sign in');
     }
     const token = this.tokens.issue({ id: account.id, role: 'customer' });
