@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/rider_shell.dart';
+import 'screens/rider_auth_gate.dart';
 
 class MealGoRiderApp extends StatelessWidget {
   const MealGoRiderApp({super.key});
@@ -29,7 +29,7 @@ class MealGoRiderApp extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         ),
       ),
-      home: const RiderShell(),
+      home: const RiderAuthGate(),
     );
   }
 }
