@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
 
@@ -9,7 +9,7 @@ type RequestWithUser = { user: AuthenticatedAccount };
 export class MerchantOperationsController {
   constructor(private readonly ops: OperationsService) {}
   private check(req: RequestWithUser) {
-    if (req.user.role !== 'merchant') throw new (require('@nestjs/common').ForbiddenException)('Merchant account required');
+    if (req.user.role !== 'merchant') throw new ForbiddenException('Merchant account required');
     return req.user;
   }
   @Get('orders')
@@ -31,7 +31,7 @@ export class MerchantOperationsController {
 export class RiderOperationsController {
   constructor(private readonly ops: OperationsService) {}
   private check(req: RequestWithUser) {
-    if (req.user.role !== 'rider') throw new (require('@nestjs/common').ForbiddenException)('Rider account required');
+    if (req.user.role !== 'rider') throw new ForbiddenException('Rider account required');
     return req.user;
   }
   @Get('orders/available')
@@ -40,7 +40,7 @@ export class RiderOperationsController {
   mine(@Req() req: RequestWithUser) { return this.ops.riderMyOrders(this.check(req)); }
   @Patch('availability')
   availability(@Req() req: RequestWithUser, @Body('isAvailable') value: boolean) {
-    if (typeof value !== 'boolean') throw new (require('@nestjs/common').BadRequestException)('isAvailable must be boolean');
+    if (typeof value !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
     return this.ops.riderAvailability(this.check(req), value);
   }
   @Patch('orders/:orderId/claim')
