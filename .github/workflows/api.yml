@@ -83,3 +83,8 @@ jobs:
         env:
           PGPASSWORD: mealgo_test_only
         run: psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f database/tests/009_auth_record_retention_test.sql
+      - name: Verify catalog merchant query
+        working-directory: .
+        env:
+          PGPASSWORD: mealgo_test_only
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f database/tests/010_catalog_merchants_query_test.sql
