@@ -45,6 +45,14 @@ class _SearchScreenState extends State<SearchScreen> {
             return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
           }
           final results = snapshot.data ?? const <Meal>[];
+          if (_catalogApi.lastRequestUsedDemoData) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Showing sample results because the live catalogue is unavailable.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+              const SizedBox(height: 10),
+              if (results.isEmpty) const Text('No sample meals found.'),
+              ...results.map((meal) => MealCard(meal: meal, cartStore: widget.cartStore)),
+            ]);
+          }
           if (results.isEmpty) {
             return const Padding(padding: EdgeInsets.all(24), child: Text('No meals found. Try another search.'));
           }
