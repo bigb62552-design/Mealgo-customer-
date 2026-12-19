@@ -62,3 +62,17 @@ docker compose exec -T postgres psql -U mealgo -d mealgo < database/migrations/0
 ```
 
 For local use, change the default database password before exposing any service beyond your own machine. Never use the committed example password in production.
+
+
+## Additional platform foundations
+- [Platform implementation roadmap](docs/platform-implementation-roadmap.md)
+- [Authentication security notes](services/api/src/auth/README.md)
+- [Customer catalogue API](services/api/src/catalog/README.md)
+
+### Database migration order
+On a new local database, apply migrations in this order:
+1. `database/migrations/001_initial_schema.sql`
+2. `database/migrations/002_auth_and_customer_safeguards.sql`
+3. `database/migrations/003_operations_profiles_and_audit.sql`
+
+Each migration is intended to run once, in order. Migration 003 depends on the timestamp trigger function created in migration 002.
