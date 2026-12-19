@@ -42,7 +42,8 @@ class CatalogApi {
 
   final http.Client _client;
   bool lastRequestUsedDemoData = false;
-  bool lastCategoryRequestUsedDemoData = false;\n  bool lastMerchantRequestUsedDemoData = false;
+  bool lastCategoryRequestUsedDemoData = false;
+  bool lastMerchantRequestUsedDemoData = false;
 
   static const _baseUrl = String.fromEnvironment(
     'MEALGO_API_BASE_URL',
