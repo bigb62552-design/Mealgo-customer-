@@ -8,43 +8,32 @@ on:
 
 jobs:
   analyze-and-test:
+    name: ${{ matrix.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: Customer
+            working-directory: .
+          - app: Merchant
+            working-directory: apps/merchant_app
+          - app: Rider
+            working-directory: apps/rider_app
+          - app: Admin
+            working-directory: apps/admin_app
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
       - name: Install dependencies
+        working-directory: ${{ matrix.working-directory }}
         run: flutter pub get
       - name: Analyze
+        working-directory: ${{ matrix.working-directory }}
         run: flutter analyze lib test --no-fatal-infos
       - name: Test
-        run: flutter test
-      - name: Install Merchant App dependencies
-        working-directory: apps/merchant_app
-        run: flutter pub get
-      - name: Analyze Merchant App
-        working-directory: apps/merchant_app
-        run: flutter analyze --no-fatal-infos
-      - name: Test Merchant App
-        working-directory: apps/merchant_app
-        run: flutter test
-      - name: Install Rider App dependencies
-        working-directory: apps/rider_app
-        run: flutter pub get
-      - name: Analyze Rider App
-        working-directory: apps/rider_app
-        run: flutter analyze --no-fatal-infos
-      - name: Test Rider App
-        working-directory: apps/rider_app
-        run: flutter test
-      - name: Install Admin App dependencies
-        working-directory: apps/admin_app
-        run: flutter pub get
-      - name: Analyze Admin App
-        working-directory: apps/admin_app
-        run: flutter analyze --no-fatal-infos
-      - name: Test Admin App
-        working-directory: apps/admin_app
+        working-directory: ${{ matrix.working-directory }}
         run: flutter test
