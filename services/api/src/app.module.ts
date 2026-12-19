@@ -6,12 +6,14 @@ import { DatabaseModule } from './database/database.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { AuthModule } from './auth/auth.module';
 import { CustomersModule } from './customers/customers.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
   imports: [
     DatabaseModule,
     AuthModule,
     CustomersModule,
+    OrdersModule,
     CatalogModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
