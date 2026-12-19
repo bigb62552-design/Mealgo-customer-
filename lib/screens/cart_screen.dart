@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../state/cart_store.dart';
+import 'feature_screens.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key, required this.cartStore});
@@ -22,7 +23,7 @@ class CartScreen extends StatelessWidget {
           const Divider(height: 30),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), Text('TSh ${cartStore.total}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900))]),
           const SizedBox(height: 18),
-          FilledButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Checkout will be enabled after backend and payment setup.'))), style: FilledButton.styleFrom(backgroundColor: const Color(0xFF191919), padding: const EdgeInsets.all(16)), child: const Text('Continue to checkout')),
+          FilledButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MealGoFeatureScreen(info: mealGoCustomerScreens[6], cartStore: cartStore))), style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF6B4A), padding: const EdgeInsets.all(16)), child: const Text('Continue to checkout')),
         ],
       ]);
     });
