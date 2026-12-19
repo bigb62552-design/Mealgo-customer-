@@ -1,47 +1,54 @@
 # MealGo API Service
 
-NestJS + TypeScript API shared by MealGo Customer, Merchant, Rider and Admin applications.
+NestJS + TypeScript API shared by the MealGo Customer, Merchant, Rider and Admin applications.
 
-## Implemented foundation
+## Implemented API foundation
 
 - PostgreSQL connection pool and database-backed health check.
-- Catalogue read endpoints for active categories, open merchants/branches and available meals. Search and pagination use parameterized SQL.
-- Customer OTP endpoints: `POST /api/v1/auth/otp/request` and `POST /api/v1/auth/otp/verify`.
-- OTP challenges are persisted, expire after five minutes, are single-use, and use HMAC-based code verification. Database-backed hourly limits apply per destination and client IP.
-- SMS delivery adapter supports Africa's Talking configuration. Automated tests verify request formatting/error handling, but a successful real delivery requires valid provider credentials and a live Tanzania phone-number test.
-- JWT access-token issuance and customer-role checks for customer order-history read endpoints.
-- Customer order list/detail reads are scoped to the authenticated customer. Order creation, merchant/rider order operations and full lifecycle orchestration are not yet complete.
-- Global request throttling, Helmet security headers, DTO validation and explicit CORS origin configuration.
-- PostgreSQL migrations and SQL safeguards are exercised in GitHub Actions.
-- Docker Compose provides a local PostgreSQL + API development environment.
+- Food catalogue reads: active categories, open merchants/branches and available meals, with parameterized search and pagination.
+- Customer OTP request/verification, HMAC-backed one-time challenges, expiry and database-backed rate limits.
+- Short-lived JWT access tokens and role/resource guards.
+- Customer profile/address endpoints and customer-scoped order history, detail and order creation. Order creation validates availability/prices on the server and records item price snapshots in a transaction.
+- Merchant-owned order listing/detail and guarded order transitions.
+- Rider approval/availability checks, available/current orders, atomic order claim, pickup/delivery transitions and active-delivery location updates.
+- Customer-owned order tracking with latest rider location.
+- Admin overview/order reads and merchant/rider verification status operations.
+- Helmet, DTO validation, explicit CORS configuration and PostgreSQL order lifecycle/audit safeguards.
 
-## Run locally
+## Important integration boundaries
 
-1. Copy `.env.example` to `.env` and configure strong local credentials.
-2. Start PostgreSQL and the API with `docker compose up --build`.
-3. Apply migrations `001` through `008` in numeric order. Use a disposable database for integration tests.
-4. Install API dependencies with `npm install`.
-5. Run `npm run start:dev`.
+The API endpoints above are backend capabilities; they are not proof that all four Flutter apps are connected to them. The Merchant, Rider and Admin apps currently contain demo data or placeholder screens. The Customer app has catalogue API clients, while checkout/order and identity workflows still require full app-side integration and end-to-end verification.
+
+SMS delivery requires configured provider credentials and a successful live test. The repository does not contain a payment provider integration, verified payment webhooks, refunds, push notification service, live chat, production maps/dispatch or deployed production infrastructure.
+
+## Local development
+
+1. Copy the repository root .env.example to .env and replace secret placeholders with strong random values.
+2. Start the services with docker compose up --build -d.
+3. Apply SQL migrations once, in numeric order, using bash scripts/apply-migrations.sh.
+4. Optional: install API dependencies from this directory using npm install.
+5. Run npm run start:dev for a local development process, or use the Compose API service.
+6. Verify GET /api/v1/health.
+
+Do not re-run migrations against an already migrated database. Back up persistent data before schema changes. The development catalogue seed contains fictional records only.
 
 ## Tests and CI
 
-- `npm run typecheck` checks TypeScript types.
-- `npm run build` compiles the NestJS API.
-- `npm run test:auth` runs the Node.js test files under `test/*.test.mjs`, including authentication/OTP, SMS delivery, customer and order service coverage.
-- GitHub Actions starts PostgreSQL, applies migrations, and executes SQL safeguards for order lifecycle, OTP challenge, rate-limit storage and authentication-record retention.
+- npm run typecheck checks TypeScript types.
+- npm run build compiles the NestJS API.
+- npm run test:auth runs Node.js unit/service tests.
+- GitHub Actions starts PostgreSQL, applies migrations and runs SQL safeguards and API tests.
 
-A green CI run proves the automated checks passed; it does not prove live SMS delivery, production deployment, real payments, GPS dispatch or end-to-end ordering.
+A green CI run proves only the automated checks in that workflow passed. It does not prove real SMS delivery, production deployment, payment processing, mobile GPS, or complete end-to-end ordering.
 
 ## Production readiness gaps
 
-The API is still a foundation, not a production service. Before launch, complete and test:
+- Configure and test a real SMS provider account, sender/route approval and Tanzania network delivery.
+- Complete client-side OTP login/session handling and refresh/revocation/account recovery.
+- Connect Merchant, Rider and Admin apps to protected endpoints with secure token storage and role-aware error/loading states.
+- Complete end-to-end checkout, payment provider integration, signed/idempotent webhooks, refunds and reconciliation.
+- Implement rider device GPS permissions/background tracking and test customer tracking on real devices.
+- Add push notifications, support/chat and operational alerting.
+- Deploy with HTTPS, managed secrets, database backups/restore drills, monitoring, rate-limit strategy behind trusted proxies, load testing and independent security review.
 
-- Real Africa's Talking credentials, sender ID/route approval and end-to-end OTP delivery on supported Tanzanian networks.
-- Refresh-token/session lifecycle, revocation, account recovery and security monitoring.
-- Role-scoped merchant, rider and admin authentication/authorization and business APIs.
-- Customer order creation, inventory/availability validation, pricing snapshots, merchant acceptance, rider assignment and cancellation/refund rules.
-- Payment provider integration and verified payment webhooks; never trust client-reported payment success.
-- Live GPS/location updates, push notifications, chat and customer support workflows.
-- Production HTTPS deployment, managed secrets, backups/restore drills, monitoring, rate-limit strategy behind trusted proxies, and independent security review.
-
-Never commit real credentials or use the example development passwords in production.
+Never commit real credentials or use example development secrets in production.
