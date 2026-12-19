@@ -5,27 +5,59 @@ on:
     branches: [main]
     paths:
       - 'services/api/**'
+      - 'database/**'
       - '.github/workflows/api.yml'
   pull_request:
     branches: [main]
     paths:
       - 'services/api/**'
+      - 'database/**'
       - '.github/workflows/api.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/api
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mealgo
+          POSTGRES_PASSWORD: mealgo_test_only
+          POSTGRES_DB: mealgo
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mealgo -d mealgo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
+      - name: Install API dependencies
+        working-directory: services/api
         run: npm install
-      - name: Type check
+      - name: Type check API
+        working-directory: services/api
         run: npm run typecheck
       - name: Build API
+        working-directory: services/api
         run: npm run build
+      - name: Apply PostgreSQL migrations
+        working-directory: .
+        env:
+          PGPASSWORD: mealgo_test_only
+        run: |
+          set -euo pipefail
+          for migration in database/migrations/00{1,2,3,4,5,6}_*.sql; do
+            echo "Applying $migration"
+            psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f "$migration"
+          done
+      - name: Verify order lifecycle database guard
+        working-directory: .
+        env:
+          PGPASSWORD: mealgo_test_only
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f database/tests/006_order_lifecycle_guard_test.sql
