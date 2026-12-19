@@ -44,7 +44,6 @@ void main() {
         'createdAt': '2026-12-20T08:00:00.000Z',
         'merchantName': 'Mama Kitchen', 'branchName': 'Town',
       },
-      'deliveryAddress': {'addressText': 'Morogoro'},
       'items': [{
         'id': 'item-1', 'mealId': 'meal-1', 'mealName': 'Pilau',
         'unitPriceTzs': '7500', 'quantity': 2, 'lineTotalTzs': '15000',
