@@ -1,8 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealgo_customer/data/sample_data.dart';
 import 'package:mealgo_customer/state/cart_store.dart';
+import 'package:mealgo_customer/screens/feature_screens.dart';
 
 void main() {
+  test('customer screen catalogue contains 30 unique destinations', () {
+    expect(mealGoCustomerScreens, hasLength(30));
+    expect(mealGoCustomerScreens.map((screen) => screen.title).toSet(), hasLength(30));
+  });
+
   group('CartStore', () {
     late CartStore cart;
     setUp(() => cart = CartStore());
