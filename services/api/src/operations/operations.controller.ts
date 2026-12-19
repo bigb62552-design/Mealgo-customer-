@@ -50,3 +50,25 @@ export class RiderOperationsController {
     return this.ops.riderCompleteStep(this.check(req), id, action);
   }
 }
+
+@Controller('admin/me')
+@UseGuards(JwtAuthGuard)
+export class AdminOperationsController {
+  constructor(private readonly ops: OperationsService) {}
+  private check(req: RequestWithUser) {
+    if (req.user.role !== 'admin') throw new ForbiddenException('Admin account required');
+    return req.user;
+  }
+  @Get('overview')
+  overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
+  @Get('orders')
+  orders(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOrders(); }
+  @Patch('merchants/:merchantId/verification')
+  reviewMerchant(@Req() req: RequestWithUser, @Param('merchantId') id: string, @Body('status') status: string) {
+    this.check(req); return this.ops.adminReviewMerchant(id, status);
+  }
+  @Patch('riders/:riderId/verification')
+  reviewRider(@Req() req: RequestWithUser, @Param('riderId') id: string, @Body('status') status: string) {
+    this.check(req); return this.ops.adminReviewRider(id, status);
+  }
+}
