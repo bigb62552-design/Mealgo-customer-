@@ -14,19 +14,27 @@ test('customer profile is scoped to an active customer account', async () => {
   assert.deepEqual(captured.params, ['account-uuid']);
 });
 
-test('address creation stores ownership and makes the first address default', async () => {
-  let captured;
+test('address creation serializes per-customer first-address checks in a transaction', async () => {
+  const calls = [];
   const service = new CustomersService({
-    async query(sql, params) { captured = { sql, params }; return [{ id: 'address-1', isDefault: true }]; },
+    async transaction(work) {
+      return work({ async query(sql, params) {
+        calls.push({ sql, params });
+        return { rows: [{ id: 'address-1', isDefault: true }] };
+      } });
+    },
   });
   const result = await service.addAddress('customer-1', {
     label: 'Home', recipientName: 'Test', recipientPhone: '+255700000001',
     addressText: 'Morogoro', latitude: -6.8, longitude: 37.6,
   });
   assert.equal(result.data.isDefault, true);
-  assert.match(captured.sql, /NOT EXISTS/);
-  assert.match(captured.sql, /customer_id/);
-  assert.equal(captured.params[0], 'customer-1');
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /pg_advisory_xact_lock/);
+  assert.deepEqual(calls[0].params, ['customer-1']);
+  assert.match(calls[1].sql, /NOT EXISTS/);
+  assert.match(calls[1].sql, /customer_id/);
+  assert.equal(calls[1].params[0], 'customer-1');
 });
 
 test('address updates use a fixed column allowlist and customer ownership scope', async () => {
@@ -63,4 +71,40 @@ test('address coordinates must be supplied as a pair', async () => {
     service.addAddress('customer-1', { label: 'Home', recipientName: 'Test', recipientPhone: '+255700000001', addressText: 'Town', latitude: -6.8 }),
     error => error.getStatus?.() === 409,
   );
+});
+
+
+test('deleting the default address promotes the newest remaining customer address', async () => {
+  const calls = [];
+  const service = new CustomersService({
+    async transaction(work) {
+      return work({ async query(sql, params) {
+        calls.push({ sql, params });
+        if (sql.startsWith('DELETE')) return { rows: [{ id: 'address-old', isDefault: true }] };
+        return { rows: [] };
+      } });
+    },
+  });
+  const result = await service.deleteAddress('customer-1', '11111111-1111-4111-8111-111111111111');
+  assert.deepEqual(result.data, { id: 'address-old', deleted: true });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /DELETE FROM customer_addresses/);
+  assert.match(calls[0].sql, /customer_id=\$1 AND id=\$2/);
+  assert.match(calls[1].sql, /SET is_default=true/);
+  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
+  assert.deepEqual(calls[1].params, ['customer-1']);
+});
+
+test('deleting a non-default address does not change the remaining default', async () => {
+  const calls = [];
+  const service = new CustomersService({
+    async transaction(work) {
+      return work({ async query(sql, params) {
+        calls.push({ sql, params });
+        return { rows: [{ id: 'address-other', isDefault: false }] };
+      } });
+    },
+  });
+  await service.deleteAddress('customer-1', '11111111-1111-4111-8111-111111111111');
+  assert.equal(calls.length, 1);
 });
