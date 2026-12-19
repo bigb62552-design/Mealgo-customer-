@@ -52,7 +52,7 @@ jobs:
           PGPASSWORD: mealgo_test_only
         run: |
           set -euo pipefail
-          for migration in database/migrations/00{1,2,3,4,5,6}_*.sql; do
+          for migration in database/migrations/00{1,2,3,4,5,6,7}_*.sql; do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f "$migration"
           done
@@ -66,3 +66,8 @@ jobs:
         env:
           PGPASSWORD: mealgo_test_only
         run: psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f database/tests/007_auth_otp_challenge_test.sql
+      - name: Verify OTP request rate-limit storage
+        working-directory: .
+        env:
+          PGPASSWORD: mealgo_test_only
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f database/tests/008_auth_otp_rate_limit_test.sql
