@@ -190,4 +190,35 @@ export class OperationsService {
     return { data: rows[0] };
   }
 
+
+  async riderLocationUpdate(user: AuthenticatedAccount, input: { orderId: string; latitude: number; longitude: number; accuracyMeters?: number }) {
+    const rows = await this.db.query(
+      `INSERT INTO rider_location_updates (rider_id, order_id, latitude, longitude, accuracy_meters)
+       SELECT $1, o.id, $3, $4, $5 FROM orders o
+       WHERE o.id = $2::uuid AND o.rider_id = $1 AND o.status IN ('rider_assigned','picked_up')
+       RETURNING order_id AS "orderId", latitude, longitude, accuracy_meters AS "accuracyMeters", recorded_at AS "recordedAt"`,
+      [user.id, input.orderId, input.latitude, input.longitude, input.accuracyMeters ?? null],
+    );
+    if (!rows[0]) throw new ForbiddenException('Location can only be shared for your active assigned delivery');
+    return { data: rows[0] };
+  }
+
+  async customerTrackOrder(customerId: string, orderId: string) {
+    const rows = await this.db.query(
+      `SELECT o.id AS "orderId", o.status, l.latitude, l.longitude,
+              l.accuracy_meters AS "accuracyMeters", l.recorded_at AS "recordedAt"
+       FROM orders o
+       LEFT JOIN LATERAL (
+         SELECT latitude, longitude, accuracy_meters, recorded_at
+         FROM rider_location_updates WHERE order_id = o.id
+         ORDER BY recorded_at DESC LIMIT 1
+       ) l ON true
+       WHERE o.id = $1::uuid AND o.customer_id = $2
+         AND o.status IN ('rider_assigned','picked_up','delivered')`,
+      [orderId, customerId],
+    );
+    if (!rows[0]) throw new NotFoundException('Trackable order not found');
+    return { data: rows[0] };
+  }
+
 }
