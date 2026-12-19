@@ -1,6 +1,9 @@
-import { Controller, ForbiddenException, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body, Controller, ForbiddenException, Get, Param, Post, Query, Req, UseGuards,
+} from '@nestjs/common';
 import { AuthenticatedAccount, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CustomerOrdersQueryDto } from './orders-query.dto';
+import { CreateCustomerOrderDto } from './create-order.dto';
 import { OrdersService } from './orders.service';
 
 type CustomerRequest = { user: AuthenticatedAccount };
@@ -15,6 +18,11 @@ export class OrdersController {
       throw new ForbiddenException('Customer account required');
     }
     return request.user.id;
+  }
+
+  @Post()
+  create(@Req() request: CustomerRequest, @Body() body: CreateCustomerOrderDto) {
+    return this.orders.createForCustomer(this.customerId(request), body);
   }
 
   @Get()
