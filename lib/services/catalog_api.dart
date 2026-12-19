@@ -6,11 +6,23 @@ import 'package:http/http.dart' as http;
 import '../data/sample_data.dart';
 import '../models/meal.dart';
 
+class MealCategory {
+  const MealCategory({required this.id, required this.name});
+  final String id;
+  final String name;
+
+  factory MealCategory.fromJson(Map<String, dynamic> json) => MealCategory(
+        id: '${json['id'] ?? ''}',
+        name: '${json['name'] ?? 'Category'}',
+      );
+}
+
 class CatalogApi {
   CatalogApi({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
   bool lastRequestUsedDemoData = false;
+  bool lastCategoryRequestUsedDemoData = false;
 
   static const _baseUrl = String.fromEnvironment(
     'MEALGO_API_BASE_URL',
@@ -27,20 +39,44 @@ class CatalogApi {
     if (response.statusCode != 200) {
       throw Exception('Catalogue request failed (${response.statusCode})');
     }
-
     final decoded = jsonDecode(response.body);
     if (decoded is! Map<String, dynamic> || decoded['data'] is! Map<String, dynamic>) {
       throw const FormatException('Unexpected catalogue response');
     }
     final data = decoded['data'] as Map<String, dynamic>;
     final rawItems = data['items'];
-    if (rawItems is! List) {
-      throw const FormatException('Catalogue items are missing');
+    if (rawItems is! List) throw const FormatException('Catalogue items are missing');
+    return rawItems.whereType<Map<String, dynamic>>().map(Meal.fromJson).toList(growable: false);
+  }
+
+  Future<List<MealCategory>> fetchCategories() async {
+    final response = await _client.get(Uri.parse('$_baseUrl/categories')).timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) throw Exception('Categories request failed (${response.statusCode})');
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic> || decoded['data'] is! List) {
+      throw const FormatException('Unexpected categories response');
     }
-    return rawItems
+    return (decoded['data'] as List)
         .whereType<Map<String, dynamic>>()
-        .map(Meal.fromJson)
+        .map(MealCategory.fromJson)
         .toList(growable: false);
+  }
+
+  Future<List<MealCategory>> fetchCategoriesOrDemo() async {
+    try {
+      final categories = await fetchCategories();
+      lastCategoryRequestUsedDemoData = false;
+      return categories;
+    } catch (_) {
+      lastCategoryRequestUsedDemoData = true;
+      return const [
+        MealCategory(id: 'demo-burgers', name: 'Burgers'),
+        MealCategory(id: 'demo-pizza', name: 'Pizza'),
+        MealCategory(id: 'demo-chicken', name: 'Chicken'),
+        MealCategory(id: 'demo-drinks', name: 'Drinks'),
+        MealCategory(id: 'demo-local', name: 'Local'),
+      ];
+    }
   }
 
   Future<List<Meal>> fetchMealsOrDemo({String query = ''}) async {
