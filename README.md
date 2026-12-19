@@ -51,7 +51,7 @@ Catalogue search uses parameterized SQL. Pagination totals are calculated indepe
    ```
 4. Check `http://localhost:3000/api/v1/health`, then try `/api/v1/categories` and `/api/v1/meals`.
 
-The local database starts empty; the catalogue endpoints return no meals until merchant, branch, category and meal records are added. The example database password is for local development only. Change it before exposing any service beyond your own machine.
+The local database starts empty. After applying migrations, load clearly labelled demo catalogue records with:\n\n```bash\ndocker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql\n```\n\nThe seed creates one sample merchant, one Morogoro demo branch, three categories and three sample meals so the Customer catalogue can be exercised locally. These are fictional development records, not real restaurants or offers. Do not load them into production. The example database password is for local development only. Change it before exposing any service beyond your own machine.
 
 ## Architecture and implementation notes
 - [Platform architecture](docs/architecture.md)
