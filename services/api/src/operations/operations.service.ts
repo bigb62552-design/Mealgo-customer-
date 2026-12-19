@@ -139,4 +139,55 @@ export class OperationsService {
     if (!rows[0]) throw new ForbiddenException('Approved rider profile required');
     return { data: rows[0] };
   }
+
+  async adminOverview() {
+    const rows = await this.db.query(
+      `SELECT
+        (SELECT COUNT(*)::int FROM accounts WHERE role = 'customer') AS customers,
+        (SELECT COUNT(*)::int FROM merchants) AS merchants,
+        (SELECT COUNT(*)::int FROM rider_profiles) AS riders,
+        (SELECT COUNT(*)::int FROM orders WHERE status NOT IN ('delivered','rejected','cancelled')) AS activeOrders,
+        (SELECT COUNT(*)::int FROM orders WHERE created_at >= now() - interval '24 hours') AS ordersLast24Hours,
+        (SELECT COALESCE(SUM(total_tzs),0)::text FROM orders WHERE status = 'delivered' AND created_at >= date_trunc('day', now())) AS deliveredValueToday`,
+    );
+    return { data: rows[0] ?? {} };
+  }
+
+  async adminOrders() {
+    return { data: await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status,
+              o.total_tzs AS "totalTzs", o.created_at AS "createdAt",
+              customer.full_name AS "customerName", merchant.display_name AS "merchantName",
+              rider.full_name AS "riderName"
+       FROM orders o
+       JOIN accounts customer ON customer.id = o.customer_id
+       JOIN merchant_branches b ON b.id = o.branch_id
+       JOIN merchants merchant ON merchant.id = b.merchant_id
+       LEFT JOIN accounts rider ON rider.id = o.rider_id
+       ORDER BY o.created_at DESC LIMIT 200`,
+    ) };
+  }
+
+  async adminReviewMerchant(merchantId: string, decision: string) {
+    if (!['approved', 'rejected', 'pending'].includes(decision)) throw new BadRequestException('Invalid verification status');
+    const rows = await this.db.query(
+      `UPDATE merchants SET verification_status = $2
+       WHERE id = $1::uuid RETURNING id, display_name AS "displayName", verification_status AS "verificationStatus"`,
+      [merchantId, decision],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant not found');
+    return { data: rows[0] };
+  }
+
+  async adminReviewRider(riderId: string, decision: string) {
+    if (!['approved', 'rejected', 'pending'].includes(decision)) throw new BadRequestException('Invalid verification status');
+    const rows = await this.db.query(
+      `UPDATE rider_profiles SET verification_status = $2, is_available = CASE WHEN $2 = 'approved' THEN is_available ELSE false END
+       WHERE account_id = $1::uuid RETURNING account_id AS "riderId", verification_status AS "verificationStatus"`,
+      [riderId, decision],
+    );
+    if (!rows[0]) throw new NotFoundException('Rider profile not found');
+    return { data: rows[0] };
+  }
+
 }
