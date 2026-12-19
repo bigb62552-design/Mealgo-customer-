@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/meal.dart';
+import '../models/meal.dart';\nimport 'merchant_discovery_screen.dart';
 import '../services/catalog_api.dart';
 import '../state/cart_store.dart';
 import '../widgets/meal_card.dart';
@@ -71,6 +71,49 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(height: 82, child: ListView(scrollDirection: Axis.horizontal, children: categories.map((category) => _Category(emoji: _emojiFor(category.name), name: category.name)).toList())),
             if (_catalogApi.lastCategoryRequestUsedDemoData) const Text('Demo categories — live categories are not connected yet.', style: TextStyle(color: Colors.black54, fontSize: 11)),
           ]);
+        },
+      ),
+      const SizedBox(height: 20),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Text('Restaurants near you', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => MerchantDiscoveryScreen(cartStore: widget.cartStore),
+          )),
+          child: const Text('See all'),
+        ),
+      ]),
+      FutureBuilder<List<MealMerchant>>(
+        future: _catalogApi.fetchMerchantsOrDemo(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const SizedBox(height: 70, child: Center(child: CircularProgressIndicator()));
+          }
+          final merchants = snapshot.data ?? const <MealMerchant>[];
+          if (merchants.isEmpty) return const Text('Restaurants will appear when merchants become available.');
+          return SizedBox(height: 105, child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: merchants.take(6).map((merchant) => SizedBox(
+              width: 190,
+              child: Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => RestaurantMenuScreen(merchant: merchant, cartStore: widget.cartStore),
+                  )),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.storefront, color: Color(0xFFFF6B4A)),
+                      const SizedBox(height: 5),
+                      Text(merchant.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text('${merchant.mealCount} meals', style: const TextStyle(color: Colors.black54, fontSize: 11)),
+                    ]),
+                  ),
+                ),
+              ),
+            )).toList(),
+          ));
         },
       ),
       const SizedBox(height: 18),
