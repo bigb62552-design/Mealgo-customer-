@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../data/sample_data.dart';
+import '../models/meal.dart';
+import '../services/catalog_api.dart';
 import '../state/cart_store.dart';
 import '../widgets/meal_card.dart';
 
@@ -11,19 +12,45 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
+  final CatalogApi _catalogApi = CatalogApi();
   String query = '';
+  late Future<List<Meal>> _resultsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _resultsFuture = _catalogApi.fetchMealsOrDemo();
+  }
+
+  void _search(String value) {
+    setState(() {
+      query = value;
+      _resultsFuture = _catalogApi.fetchMealsOrDemo(query: value);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final results = sampleMeals.where((meal) => '${meal.name} ${meal.restaurant}'.toLowerCase().contains(query.toLowerCase())).toList();
     return ListView(padding: const EdgeInsets.all(18), children: [
       const Text('Discover food', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
       const SizedBox(height: 16),
-      TextField(onChanged: (value) => setState(() => query = value), decoration: const InputDecoration(hintText: 'Search meals or restaurants', prefixIcon: Icon(Icons.search))),
+      TextField(onChanged: _search, decoration: const InputDecoration(hintText: 'Search meals or restaurants', prefixIcon: Icon(Icons.search))),
       const SizedBox(height: 20),
-      Text(query.isEmpty ? 'Popular meals' : '${results.length} result(s)', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      Text(query.isEmpty ? 'Popular meals' : 'Search results', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 12),
-      if (results.isEmpty) const Padding(padding: EdgeInsets.all(24), child: Text('No meals found. Try another search.')),
-      ...results.map((meal) => MealCard(meal: meal, cartStore: widget.cartStore)),
+      FutureBuilder<List<Meal>>(
+        future: _resultsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          }
+          final results = snapshot.data ?? const <Meal>[];
+          if (results.isEmpty) {
+            return const Padding(padding: EdgeInsets.all(24), child: Text('No meals found. Try another search.'));
+          }
+          return Column(children: results.map((meal) => MealCard(meal: meal, cartStore: widget.cartStore)).toList());
+        },
+      ),
     ]);
   }
 }
