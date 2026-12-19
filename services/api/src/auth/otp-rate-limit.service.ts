@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, TooManyRequestsException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, InternalServerErrorException } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 
@@ -55,7 +55,7 @@ export class OtpRateLimitService {
     );
 
     if (rows.length !== 1 || rows[0].allowed !== true) {
-      throw new TooManyRequestsException('Too many OTP requests. Try again later.');
+      throw new HttpException('Too many OTP requests. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
     }
     return ipHash;
   }
