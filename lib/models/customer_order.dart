@@ -105,10 +105,10 @@ class CustomerOrderDetail {
   final DateTime? scheduledFor;
 
   factory CustomerOrderDetail.fromJson(Map<String, dynamic> json) {
-    final address = json['deliveryAddress'];
     final items = json['items'];
     final history = json['statusHistory'];
     final order = json['order'];
+    final address = order is Map<String, dynamic> ? order['deliveryAddress'] : null;
     if (order is! Map<String, dynamic> || address is! Map<String, dynamic> ||
         items is! List || history is! List) {
       throw const FormatException('Incomplete order detail response');
