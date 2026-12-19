@@ -62,6 +62,14 @@ class _HomeScreenState extends State<HomeScreen> {
             return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
           }
           final meals = snapshot.data ?? const <Meal>[];
+          if (_catalogApi.lastRequestUsedDemoData) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Showing sample meals. Live catalogue is not connected yet.', style: TextStyle(color: Colors.black54, fontSize: 12)),
+              const SizedBox(height: 10),
+              if (meals.isEmpty) const Text('No sample meals available.'),
+              ...meals.take(4).map((meal) => MealCard(meal: meal, cartStore: widget.cartStore)),
+            ]);
+          }
           if (meals.isEmpty) {
             return const Padding(padding: EdgeInsets.all(16), child: Text('No meals are available yet. Please check again later.'));
           }
