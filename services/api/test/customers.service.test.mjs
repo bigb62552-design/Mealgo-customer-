@@ -88,12 +88,14 @@ test('deleting the default address promotes the newest remaining customer addres
   });
   const result = await service.deleteAddress('customer-1', '11111111-1111-4111-8111-111111111111');
   assert.deepEqual(result.data, { id: 'address-old', deleted: true });
-  assert.equal(calls.length, 2);
-  assert.match(calls[0].sql, /DELETE FROM customer_addresses/);
-  assert.match(calls[0].sql, /customer_id=\$1 AND id=\$2/);
-  assert.match(calls[1].sql, /SET is_default=true/);
-  assert.match(calls[1].sql, /ORDER BY created_at DESC/);
-  assert.deepEqual(calls[1].params, ['customer-1']);
+  assert.equal(calls.length, 3);
+  assert.match(calls[0].sql, /pg_advisory_xact_lock/);
+  assert.deepEqual(calls[0].params, ['customer-1']);
+  assert.match(calls[1].sql, /DELETE FROM customer_addresses/);
+  assert.match(calls[1].sql, /customer_id=\$1 AND id=\$2/);
+  assert.match(calls[2].sql, /SET is_default=true/);
+  assert.match(calls[2].sql, /ORDER BY created_at DESC/);
+  assert.deepEqual(calls[2].params, ['customer-1']);
 });
 
 test('deleting a non-default address does not change the remaining default', async () => {
