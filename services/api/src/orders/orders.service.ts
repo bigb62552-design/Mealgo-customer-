@@ -32,11 +32,12 @@ export class OrdersService {
         "AND m.is_available = true AND b.is_open = true AND merchant.verification_status = 'approved' FOR SHARE OF m, b",
         [[...quantities.keys()], input.branchId],
       );
-      if (meals.length !== quantities.size) {
+      const mealRows = meals.rows;
+      if (mealRows.length !== quantities.size) {
         throw new BadRequestException('One or more meals are unavailable at this branch');
       }
 
-      const subtotal = meals.reduce(
+      const subtotal = mealRows.reduce(
         (sum, meal) => sum + BigInt(meal.price_tzs) * BigInt(quantities.get(meal.id)!),
         0n,
       );
@@ -64,7 +65,7 @@ export class OrdersService {
           subtotal.toString(), deliveryFee, total.toString(), input.customerNote?.trim() || null],
       );
 
-      for (const meal of meals) {
+      for (const meal of mealRows) {
         const quantity = quantities.get(meal.id)!;
         const lineTotal = BigInt(meal.price_tzs) * BigInt(quantity);
         await client.query(
@@ -73,7 +74,7 @@ export class OrdersService {
           [orderId, meal.id, meal.name, meal.price_tzs, quantity, lineTotal.toString()],
         );
       }
-      return { data: { order: created.rows[0], items: meals.map((meal) => ({
+      return { data: { order: created.rows[0], items: mealRows.map((meal) => ({
         mealId: meal.id, mealName: meal.name, unitPriceTzs: meal.price_tzs,
         quantity: quantities.get(meal.id),
         lineTotalTzs: (BigInt(meal.price_tzs) * BigInt(quantities.get(meal.id)!)).toString(),
