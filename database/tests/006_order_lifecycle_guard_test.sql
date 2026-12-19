@@ -39,7 +39,7 @@ BEGIN
   )
   VALUES (
     'TEST-' || replace(gen_random_uuid()::text, '-', ''),
-    customer_id, branch_id, '{"address":"Test address"}'::jsonb,
+    customer_id, branch_id_value, '{"address":"Test address"}'::jsonb,
     10000, 1000, 0, 0, 11000
   )
   RETURNING id INTO order_id_value;
