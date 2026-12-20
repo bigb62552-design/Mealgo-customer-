@@ -60,7 +60,12 @@ jobs:
           PGPASSWORD: mealgo_test_only
         run: |
           set -euo pipefail
-          for migration in database/migrations/00{1,2,3,4,5,6,7,8}_*.sql; do
+          migrations=(database/migrations/[0-9][0-9][0-9]_*.sql)
+          if [[ ! -e "${migrations[0]}" ]]; then
+            echo "No database migrations were found."
+            exit 1
+          fi
+          for migration in "${migrations[@]}"; do
             echo "Applying $migration"
             psql -v ON_ERROR_STOP=1 -h localhost -U mealgo -d mealgo -f "$migration"
           done
