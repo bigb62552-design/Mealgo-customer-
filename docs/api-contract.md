@@ -107,3 +107,8 @@ Error:
 8. Do not expose internal stack traces or provider secrets to clients.
 
 This document is a proposed contract, not a live API. Provider-specific payment endpoints and exact request fields must be added after selecting the licensed payment provider and reviewing its current documentation.
+
+
+### Merchant packaging
+- `GET /merchant/me/packaging-requests` — list packaging requests belonging to the authenticated merchant.
+- `POST /merchant/me/packaging-requests` — submit a packaging request with `paperBagsQty`, `mealBoxesQty`, `drinkCupsQty`, and optional `branchId` / `merchantNote`. Quantities must be whole numbers from 0 to 10,000 and at least one must be greater than zero. A supplied branch must belong to the authenticated merchant.
