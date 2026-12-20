@@ -266,7 +266,7 @@ export class OperationsService {
     return this.db.transaction(async (client) => {
       await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
       if (next === 'delivered') {
-        if (!deliveryPin || !/^\\d{6}$/.test(deliveryPin)) throw new BadRequestException('A valid 6-digit customer delivery PIN is required');
+        if (!deliveryPin || !/^\d{6}$/.test(deliveryPin)) throw new BadRequestException('A valid 6-digit customer delivery PIN is required');
         const pinRows = await client.query(
           "SELECT delivery_pin_hash FROM orders WHERE id = $1::uuid AND rider_id = $2 AND status = 'picked_up' FOR UPDATE",
           [orderId, user.id],
