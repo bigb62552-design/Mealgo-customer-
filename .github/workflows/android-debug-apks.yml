@@ -1,0 +1,74 @@
+name: Android debug APK builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Reachable HTTPS MealGo API base URL, e.g. https://api.your-domain.tld/api/v1"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: customer
+            path: .
+            project_name: mealgo_customer
+          - name: merchant
+            path: apps/merchant_app
+            project_name: mealgo_merchant
+          - name: rider
+            path: apps/rider_app
+            project_name: mealgo_rider
+          - name: admin
+            path: apps/admin_app
+            project_name: mealgo_admin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Validate API URL
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+        run: |
+          if [[ ! "$API_BASE_URL" =~ ^https:// ]]; then
+            echo "Provide a reachable HTTPS API base URL ending in /api/v1."
+            exit 1
+          fi
+      - name: Generate Android project files
+        working-directory: ${{ matrix.path }}
+        run: flutter create --platforms=android --project-name ${{ matrix.project_name }} .
+      - name: Add Rider location permissions
+        if: matrix.name == 'rider'
+        working-directory: apps/rider_app
+        run: |
+          sed -i '/<manifest /a\    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />' android/app/src/main/AndroidManifest.xml
+      - name: Install dependencies
+        working-directory: ${{ matrix.path }}
+        run: flutter pub get
+      - name: Build debug APK
+        working-directory: ${{ matrix.path }}
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url }}
+        run: flutter build apk --debug --dart-define=MEALGO_API_BASE_URL="$API_BASE_URL"
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mealgo-${{ matrix.name }}-debug-apk
+          path: ${{ matrix.path }}/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
