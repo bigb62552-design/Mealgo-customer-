@@ -57,11 +57,11 @@ The API has test coverage and GitHub Actions CI. A green CI run verifies code ch
 1. Copy `.env.example` to `.env`.
 2. Replace secret placeholders with long random values. Never commit `.env`.
 3. Start services: `docker compose up --build -d`.
-4. Apply migrations once to a fresh database: `bash scripts/apply-migrations.sh`.
+4. Wait for the `migrate` service to finish; Docker Compose applies numbered migrations automatically before starting the API. Check `docker compose logs migrate` if startup fails.
 5. Optional fictional development data: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql`.
 6. Verify `http://localhost:3000/api/v1/health`.
 
-The migration runner applies checked-in SQL migrations in numeric order (currently 001–009). Migrations are not automatically applied by Docker Compose and must not be re-run on an already migrated database. Back up persistent databases before schema changes. Never load demo seed records into production.
+The Compose `migrate` service applies checked-in numbered SQL migrations in numeric order and records each successful migration in `mealgo_schema_migrations`. Already-recorded migrations are skipped on subsequent starts. Back up persistent databases before schema changes. Never load demo seed records into production. Back up persistent databases before schema changes. Never load demo seed records into production.
 
 ## Flutter apps
 
