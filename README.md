@@ -20,9 +20,9 @@ MealGo is a multi-app food-delivery platform foundation with four Flutter apps, 
 - Live order inbox and server-backed accept/reject/prepare/ready actions.
 - Menu listing, branch-aware meal creation, editing, price changes and availability controls.
 - Business profile name/description editing.
-- Branch open/close controls.
+- Branch open/close controls and seven-day opening-hours schedules.
 - MealGo packaging requests and request history.
-- Staff permissions, detailed opening-hour schedules and payout settlement are not connected.
+- Staff permissions and payout settlement are not connected.
 
 ### Rider app — `apps/rider_app`
 - OTP sign-in and secure token storage.
@@ -91,7 +91,7 @@ Set the API base URL with `--dart-define=MEALGO_API_BASE_URL=...`:
 3. Connect and test a payment provider, transaction ledger, merchant settlements, rider payouts and refunds. Cash-on-delivery is the only checkout method currently wired.
 4. Generate/check in Android/iOS platform scaffolds for each Flutter app, add location permission declarations, and test on physical devices. Rider GPS currently runs in the foreground only.
 5. Add push notifications and operational alerting for new orders, status changes and rider assignments.
-6. Complete admin settings and merchant staff/detailed opening-hours management if required for the launch scope. Admin audit logging for verification and packaging decisions is connected.
+6. Complete admin settings and merchant staff management if required for the launch scope. Admin audit logging for verification and packaging decisions is connected.
 7. Run end-to-end staging tests across Customer → Merchant → Rider → Admin, then produce signed release APK/AAB builds.
 
 Do not treat the project as production-ready until these blockers are completed and a staging order has passed end to end.
