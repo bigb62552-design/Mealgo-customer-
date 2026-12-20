@@ -22,7 +22,7 @@ These server endpoints do not mean the Flutter screens are already connected. Me
 1. At repository root, copy `.env.example` to `.env`.
 2. Replace the database password and all three secrets with private random values (at least 32 characters).
 3. Start services from repository root with `docker compose up --build`.
-4. Apply SQL migrations in order from `database/migrations/` to the PostgreSQL database. The compose file does not automatically apply migrations.
+4. Compose waits for PostgreSQL, applies each numbered migration exactly once using the migration ledger, then starts the API.
 5. Check `GET http://localhost:3000/api/v1/health`.
 
 For running the API outside Docker, copy this directory's `.env.example` to `.env`, set `DATABASE_URL` to your local PostgreSQL connection, install dependencies with `npm install`, then run `npm run start:dev`.

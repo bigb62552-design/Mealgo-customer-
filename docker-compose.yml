@@ -16,12 +16,25 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      DATABASE_URL: postgresql://mealgo:${MEALGO_DB_PASSWORD:?Set MEALGO_DB_PASSWORD in .env}@postgres:5432/mealgo
+    volumes:
+      - ./database/migrations:/migrations:ro
+      - ./scripts/migrate.sh:/scripts/migrate.sh:ro
+    entrypoint: ["sh", "/scripts/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: ./services/api
     restart: unless-stopped
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 3000
       DATABASE_URL: postgresql://mealgo:${MEALGO_DB_PASSWORD:?Set MEALGO_DB_PASSWORD in .env}@postgres:5432/mealgo
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET in .env}
@@ -35,8 +48,8 @@ services:
     ports:
       - "3000:3000"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   mealgo_postgres_data:
