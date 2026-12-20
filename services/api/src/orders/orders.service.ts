@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID, scryptSync } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { CreateCustomerOrderDto } from './create-order.dto';
 
@@ -47,6 +47,9 @@ export class OrdersService {
       }
       const total = subtotal + BigInt(deliveryFee);
       const orderId = randomUUID();
+      const deliveryPin = randomInt(100000, 1000000).toString();
+      const deliveryPinSalt = randomBytes(16).toString('hex');
+      const deliveryPinHash = deliveryPinSalt + ':' + scryptSync(deliveryPin, deliveryPinSalt, 64).toString('hex');
       const orderNumber = 'MG-' + randomUUID().replace(/-/g, '').slice(0, 20).toUpperCase();
       const addressSnapshot = {
         recipientName: input.deliveryAddress.recipientName.trim(),
@@ -57,12 +60,12 @@ export class OrdersService {
 
       const created = await client.query(
         "INSERT INTO orders (id, order_number, customer_id, branch_id, status, " +
-        "delivery_address_snapshot, subtotal_tzs, delivery_fee_tzs, discount_tzs, tax_tzs, total_tzs, customer_note) " +
-        "VALUES ($1, $2, $3, $4, 'pending_confirmation', $5::jsonb, $6, $7, 0, 0, $8, $9) " +
+        "delivery_address_snapshot, subtotal_tzs, delivery_fee_tzs, discount_tzs, tax_tzs, total_tzs, customer_note, delivery_pin_hash) " +
+        "VALUES ($1, $2, $3, $4, 'pending_confirmation', $5::jsonb, $6, $7, 0, 0, $8, $9, $10) " +
         'RETURNING id, order_number AS "orderNumber", status, subtotal_tzs AS "subtotalTzs", ' +
         'delivery_fee_tzs AS "deliveryFeeTzs", total_tzs AS "totalTzs", created_at AS "createdAt"',
         [orderId, orderNumber, customerId, input.branchId, JSON.stringify(addressSnapshot),
-          subtotal.toString(), deliveryFee, total.toString(), input.customerNote?.trim() || null],
+          subtotal.toString(), deliveryFee, total.toString(), input.customerNote?.trim() || null, deliveryPinHash],
       );
 
       for (const meal of mealRows) {
@@ -74,7 +77,7 @@ export class OrdersService {
           [orderId, meal.id, meal.name, meal.price_tzs, quantity, lineTotal.toString()],
         );
       }
-      return { data: { order: created.rows[0], items: mealRows.map((meal) => ({
+      return { data: { order: created.rows[0], deliveryPin, items: mealRows.map((meal) => ({
         mealId: meal.id, mealName: meal.name, unitPriceTzs: meal.price_tzs,
         quantity: quantities.get(meal.id),
         lineTotalTzs: (BigInt(meal.price_tzs) * BigInt(quantities.get(meal.id)!)).toString(),

@@ -1,5 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { AuthenticatedAccount } from '../auth/jwt-auth.guard';
 
 @Injectable()
@@ -258,12 +259,26 @@ export class OperationsService {
     });
   }
 
-  async riderCompleteStep(user: AuthenticatedAccount, orderId: string, action: string) {
+  async riderCompleteStep(user: AuthenticatedAccount, orderId: string, action: string, deliveryPin?: string) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) throw new NotFoundException('Order not found');
     const next = action === 'pickup' ? 'picked_up' : action === 'deliver' ? 'delivered' : null;
     if (!next) throw new BadRequestException('Unsupported rider action');
     return this.db.transaction(async (client) => {
       await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
+      if (next === 'delivered') {
+        if (!deliveryPin || !/^\d{6}$/.test(deliveryPin)) throw new BadRequestException('A valid 6-digit customer delivery PIN is required');
+        const pinRows = await client.query(
+          "SELECT delivery_pin_hash FROM orders WHERE id = $1::uuid AND rider_id = $2 AND status = 'picked_up' FOR UPDATE",
+          [orderId, user.id],
+        );
+        const encoded = pinRows.rows[0]?.delivery_pin_hash as string | undefined;
+        const parts = encoded?.split(':') ?? [];
+        const salt = parts[0]; const expectedHex = parts[1];
+        if (!salt || !expectedHex) throw new BadRequestException('Delivery PIN is not configured for this order');
+        const actual = scryptSync(deliveryPin, salt, 64);
+        const expected = Buffer.from(expectedHex, 'hex');
+        if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new BadRequestException('Incorrect delivery PIN');
+      }
       const result = await client.query(
         `UPDATE orders SET status = $3::order_status
          WHERE id = $1::uuid AND rider_id = $2
