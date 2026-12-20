@@ -80,8 +80,8 @@ export class RiderOperationsController {
   @Patch('orders/:orderId/claim')
   claim(@Req() req: RequestWithUser, @Param('orderId') id: string) { return this.ops.riderClaim(this.check(req), id); }
   @Patch('orders/:orderId/:action')
-  step(@Req() req: RequestWithUser, @Param('orderId') id: string, @Param('action') action: string) {
-    return this.ops.riderCompleteStep(this.check(req), id, action);
+  step(@Req() req: RequestWithUser, @Param('orderId') id: string, @Param('action') action: string, @Body('deliveryPin') deliveryPin?: string) {
+    return this.ops.riderCompleteStep(this.check(req), id, action, deliveryPin);
   }
 }
 
