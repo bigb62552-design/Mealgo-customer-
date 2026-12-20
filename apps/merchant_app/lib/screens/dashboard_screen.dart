@@ -1,8 +1,54 @@
 import 'package:flutter/material.dart';
 import '../services/merchant_api.dart';
 import 'merchant_auth_gate.dart';
-class DashboardScreen extends StatefulWidget{const DashboardScreen({super.key});@override State<DashboardScreen> createState()=>_DashboardScreenState();}
-class _DashboardScreenState extends State<DashboardScreen>{late Future<List<Map<String,dynamic>>> future;@override void initState(){super.initState();future=MerchantApi.instance.orders();}
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('MealGo Merchant',style:TextStyle(fontWeight:FontWeight.w900)),actions:[IconButton(onPressed:()async{await MerchantApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const MerchantAuthGate()),(_)=>false);},icon:const Icon(Icons.logout))]),body:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(s.error.toString()),FilledButton(onPressed:()=>setState(()=>future=MerchantApi.instance.orders()),child:const Text('Retry'))])));final rows=s.data??[];final active=rows.where((o)=>!['delivered','rejected','cancelled'].contains(o['status'])).length;return RefreshIndicator(onRefresh:()async=>setState(()=>future=MerchantApi.instance.orders()),child:ListView(padding:const EdgeInsets.all(16),children:[Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFF24201F),borderRadius:BorderRadius.circular(22)),child:const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('LIVE MERCHANT OPERATIONS',style:TextStyle(color:Colors.white70)),SizedBox(height:10),Text('Keep your kitchen moving.',style:TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),SizedBox(height:6),Text('Figures below are loaded from your merchant account.',style:TextStyle(color:Colors.white70))])),const SizedBox(height:14),GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:1.5,children:[_metric('Orders loaded','${rows.length}',Icons.receipt_long),_metric('Active orders','$active',Icons.notifications_active_outlined)]),Text('Recent orders',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),...rows.take(8).map((o)=>Card(child:ListTile(title:Text(o['orderNumber']?.toString()??'Order'),subtitle:Text('${o['branchName']??'Branch'} • ${o['status']??''}'),trailing:Text('TSh ${o['totalTzs']??0}'))))]));}));
-Widget _metric(String label,String value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:const Color(0xFFFF6B4A)),const Spacer(),Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(color:Colors.black54))])));
+
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key});
+  @override State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProviderStateMixin {
+  late Future<List<Map<String,dynamic>>> _orders;
+  late Future<List<Map<String,dynamic>>> _meals;
+  late final TabController _tabs;
+  static const ink = Color(0xFF24201F);
+  static const coral = Color(0xFFFF6B4A);
+  @override void initState() { super.initState(); _tabs = TabController(length:2,vsync:this); _reload(); }
+  void _reload() { _orders = MerchantApi.instance.orders(); _meals = MerchantApi.instance.meals(); }
+  @override void dispose() { _tabs.dispose(); super.dispose(); }
+
+  @override Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('MealGo Merchant',style:TextStyle(fontWeight:FontWeight.w900)),actions:[
+      IconButton(onPressed:() async { await MerchantApi.instance.signOut(); if(mounted) Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const MerchantAuthGate()),(_)=>false); },icon:const Icon(Icons.logout))
+    ],bottom:TabBar(controller:_tabs,labelColor:coral,unselectedLabelColor:Colors.black54,indicatorColor:coral,tabs:const [Tab(text:'Orders',icon:Icon(Icons.receipt_long)),Tab(text:'Menu',icon:Icon(Icons.restaurant_menu))])),
+    body:TabBarView(controller:_tabs,children:[_ordersView(),_menuView()]),
+  );
+
+  Widget _ordersView() => FutureBuilder<List<Map<String,dynamic>>>(future:_orders,builder:(context,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return _error(s.error,()=>setState(()=>_orders=MerchantApi.instance.orders()));
+    final rows=s.data??[]; final active=rows.where((o)=>!['delivered','rejected','cancelled'].contains(o['status'])).length;
+    return RefreshIndicator(onRefresh:()async{setState(()=>_orders=MerchantApi.instance.orders());await _orders;},child:ListView(padding:const EdgeInsets.all(16),children:[
+      _hero('LIVE MERCHANT OPERATIONS','Keep your kitchen moving.','Orders from your merchant account.'),
+      const SizedBox(height:14),Row(children:[Expanded(child:_metric('Orders loaded','${rows.length}',Icons.receipt_long)),const SizedBox(width:10),Expanded(child:_metric('Active orders','$active',Icons.notifications_active_outlined))]),
+      const SizedBox(height:18),Text('Recent orders',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w900)),
+      ...rows.take(30).map((o)=>Card(child:ListTile(title:Text(o['orderNumber']?.toString()??'Order',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${o['branchName']??'Branch'} • ${o['status']??''}'),trailing:Text('TSh ${o['totalTzs']??0}'))))
+    ]));
+  });
+
+  Widget _menuView() => FutureBuilder<List<Map<String,dynamic>>>(future:_meals,builder:(context,s){
+    if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+    if(s.hasError)return _error(s.error,()=>setState(()=>_meals=MerchantApi.instance.meals()));
+    final rows=s.data??[];
+    return RefreshIndicator(onRefresh:()async{setState(()=>_meals=MerchantApi.instance.meals());await _meals;},child:ListView(padding:const EdgeInsets.all(16),children:[
+      _hero('YOUR FOOD CATALOG','Manage your menu.','Update prices and availability for your meals.'),
+      const SizedBox(height:14),Row(children:[Expanded(child:_metric('Menu items','${rows.length}',Icons.fastfood)),const SizedBox(width:10),Expanded(child:_metric('Available','${rows.where((m)=>m['isAvailable']==true).length}',Icons.check_circle_outline))]),
+      const SizedBox(height:16),...rows.map((m)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:coral.withOpacity(.12),child:const Icon(Icons.restaurant,color:coral)),title:Text(m['name']?.toString()??'Meal',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['branchName']??'Branch'} • TSh ${m['priceTzs']??0}'),trailing:Switch(value:m['isAvailable']==true,activeColor:coral,onChanged:(v)async{try{await MerchantApi.instance.setMealAvailability(m['id'].toString(),v);if(mounted)setState(()=>_meals=MerchantApi.instance.meals());}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}})))),
+      if(rows.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('Your menu is empty. Menu items will appear here once they are added to your branch.',textAlign:TextAlign.center))
+    ]));
+  });
+
+  Widget _hero(String eyebrow,String heading,String sub)=>Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:ink,borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(eyebrow,style:const TextStyle(color:Colors.white70,fontSize:11,letterSpacing:1.1)),const SizedBox(height:10),Text(heading,style:const TextStyle(color:Colors.white,fontSize:23,fontWeight:FontWeight.w900)),const SizedBox(height:6),Text(sub,style:const TextStyle(color:Colors.white70))]));
+  Widget _metric(String label,String value,IconData icon)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(icon,color:coral),const SizedBox(height:12),Text(value,style:const TextStyle(fontSize:22,fontWeight:FontWeight.w900)),Text(label,style:const TextStyle(color:Colors.black54))])));
+  Widget _error(Object? error,VoidCallback retry)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(error.toString()),FilledButton(onPressed:retry,child:const Text('Retry'))])));
 }
