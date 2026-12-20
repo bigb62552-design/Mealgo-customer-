@@ -11,7 +11,37 @@ class _Metric extends StatelessWidget{const _Metric(this.label,this.value);final
 class _Orders extends StatefulWidget{const _Orders();@override State<_Orders> createState()=>_OrdersState();}
 class _OrdersState extends State<_Orders>{late Future<Map<String,dynamic>> future;@override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/orders');}
 @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return _Error(s.error.toString(),()=>setState(()=>future=AdminApi.instance.get('/admin/me/orders')));final rows=((s.data?['data'] as List?)??[]).cast<Map<String,dynamic>>();return RefreshIndicator(onRefresh:()async=>setState(()=>future=AdminApi.instance.get('/admin/me/orders')),child:ListView(padding:const EdgeInsets.all(16),children:[const Text('Live platform orders',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),...rows.map((o)=>Card(child:ListTile(title:Text(o['orderNumber']?.toString()??o['id']?.toString()??'Order'),subtitle:Text('${o['customerName']??'Customer'} • ${o['merchantName']??'Merchant'} • ${o['status']??''}'),trailing:Text('TSh ${o['totalTzs']??0}'))))]));});}
-class _Approvals extends StatelessWidget{const _Approvals();@override Widget build(BuildContext context)=>const _Info(title:'Verification queue',detail:'API currently exposes secure verification decision endpoints but does not yet expose pending merchant/rider application lists or document review. This screen intentionally does not invent applicants or show demo records.');}
+class _Approvals extends StatefulWidget{const _Approvals();@override State<_Approvals> createState()=>_ApprovalsState();}
+class _ApprovalsState extends State<_Approvals>{
+ late Future<Map<String,dynamic>> future;
+ @override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/verifications/pending');}
+ Future<void> reload()async{setState(()=>future=AdminApi.instance.get('/admin/me/verifications/pending'));}
+ Future<void> decide(String type,String id,String status)async{
+  try{await AdminApi.instance.patch('/admin/me/${type}s/$id/verification',{'status':status});if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${type[0].toUpperCase()+type.substring(1)} $status')));await reload();}}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+ }
+ Widget item(Map<String,dynamic> row,String type){
+  final id=row['id']?.toString()??'';
+  final name=(row['displayName']??row['fullName']??'Unnamed').toString();
+  return Card(child:ListTile(title:Text(name),subtitle:Text('${row['phone']??'No phone'} • ${type=='rider'?(row['transportType']??'Rider'):'Merchant'}'),isThreeLine:true,trailing:Wrap(children:[IconButton(tooltip:'Reject',onPressed:()=>decide(type,id,'rejected'),icon:const Icon(Icons.close,color:Colors.red)),IconButton(tooltip:'Approve',onPressed:()=>decide(type,id,'approved'),icon:const Icon(Icons.check_circle,color:Colors.green))])));
+ }
+ @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+  if(s.hasError)return _Error(s.error.toString(),reload);
+  final d=(s.data?['data'] as Map<String,dynamic>?)??{};
+  final merchants=((d['merchants'] as List?)??[]).cast<Map<String,dynamic>>();
+  final riders=((d['riders'] as List?)??[]).cast<Map<String,dynamic>>();
+  return RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.all(16),children:[
+   const Text('Pending merchant applications',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
+   if(merchants.isEmpty)const ListTile(title:Text('No pending merchants')),
+   ...merchants.map((r)=>item(r,'merchant')),
+   const SizedBox(height:18),
+   const Text('Pending rider applications',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
+   if(riders.isEmpty)const ListTile(title:Text('No pending riders')),
+   ...riders.map((r)=>item(r,'rider')),
+  ]));
+ });
+}
 class _Finance extends StatelessWidget{const _Finance();@override Widget build(BuildContext context)=>const _Info(title:'Finance & reconciliation',detail:'No payment provider, settlement ledger or refund API is connected yet. Financial figures are intentionally not fabricated.');}
 class _Settings extends StatelessWidget{const _Settings();@override Widget build(BuildContext context)=>const _Info(title:'Administration settings',detail:'Admin session is authenticated. Role management, audit-log browsing and operational configuration endpoints are still to be implemented.');}
 class _Info extends StatelessWidget{const _Info({required this.title,required this.detail});final String title,detail;@override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(title,style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),Card(child:Padding(padding:const EdgeInsets.all(18),child:Text(detail))) ]);}

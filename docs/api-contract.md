@@ -49,6 +49,11 @@ Migration 006 enforces these server-side transitions:
 Every status update automatically inserts a row into `order_status_history`. The API must set the transaction-local PostgreSQL setting `mealgo.actor_id` to the authenticated account UUID before the update so the actor is recorded. The database trigger is a guardrail, not a substitute for API role/ownership authorization.
 
 ## Merchant operations
+- GET /merchant/me/branches — list branches owned by the authenticated merchant.
+- GET /merchant/me/meals — list meals belonging to the authenticated merchant.
+- POST /merchant/me/meals — create a meal under an owned branch; server verifies branch ownership and validates price/name.
+- PATCH /merchant/me/meals/{mealId} — update meal details, price or category within an owned branch.
+- PATCH /merchant/me/meals/{mealId}/availability — toggle availability for an owned meal.
 - GET /merchant/orders?status=
 - POST /merchant/orders/{orderId}/accept
 - POST /merchant/orders/{orderId}/reject
@@ -64,6 +69,11 @@ Every status update automatically inserts a row into `order_status_history`. The
 - POST /rider/orders/{orderId}/pickup
 - POST /rider/orders/{orderId}/deliver — delivery PIN verification is server-side.
 - POST /rider/location — authenticated, rate-limited location update for an active delivery.
+
+## Admin verification
+- GET /admin/me/verifications/pending — returns pending merchant and rider applications for the authenticated admin.
+- PATCH /admin/me/merchants/{merchantId}/verification — approve, reject or return to pending.
+- PATCH /admin/me/riders/{riderId}/verification — approve, reject or return to pending.
 
 ## Payment
 - POST /orders/{orderId}/payments — creates a payment attempt and returns provider instructions/reference.
@@ -97,3 +107,8 @@ Error:
 8. Do not expose internal stack traces or provider secrets to clients.
 
 This document is a proposed contract, not a live API. Provider-specific payment endpoints and exact request fields must be added after selecting the licensed payment provider and reviewing its current documentation.
+
+
+### Merchant packaging
+- `GET /merchant/me/packaging-requests` — list packaging requests belonging to the authenticated merchant.
+- `POST /merchant/me/packaging-requests` — submit a packaging request with `paperBagsQty`, `mealBoxesQty`, `drinkCupsQty`, and optional `branchId` / `merchantNote`. Quantities must be whole numbers from 0 to 10,000 and at least one must be greater than zero. A supplied branch must belong to the authenticated merchant.

@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealgo_rider/app.dart';
+import 'package:mealgo_rider/screens/rider_auth_gate.dart';
 
 void main() {
-  testWidgets('rider app opens dashboard and navigation', (tester) async {
+  testWidgets('rider app mounts its protected authentication gate', (tester) async {
     await tester.pumpWidget(const MealGoRiderApp());
-    expect(find.text('Habari, Rider 👋'), findsOneWidget);
-    final deliveriesDestination = find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.text('Deliveries'),
-    );
-    expect(deliveriesDestination, findsOneWidget);
-    await tester.tap(deliveriesDestination);
-    await tester.pumpAndSettle();
-    expect(find.text('Oda za majaribio tu — hazitoki kwa wateja halisi.'), findsOneWidget);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'MealGo Rider');
+    expect(find.byType(RiderAuthGate), findsOneWidget);
   });
 }

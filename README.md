@@ -4,9 +4,9 @@ MealGo is a multi-app food-delivery platform foundation: Customer, Merchant, Rid
 
 ## Applications
 - Customer: root Flutter project. Home/Search catalogue can call the API; several other destinations remain previews.
-- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Menu management and packaging remain previews.
+- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Authenticated menu API now supports listing, creating, editing and toggling meal availability for the merchant's own branches; the Merchant Flutter dashboard now includes a server-backed Menu tab with item listing, price/description editing and availability toggles; item creation still needs branch-selection UI. Packaging remains a preview.
 - Rider: apps/rider_app. OTP sign-in for rider-role accounts, secure token storage, server-backed availability, available/assigned order lists, claim, pickup and delivery actions. Device GPS/background tracking and earnings are not wired.
-- Admin: apps/admin_app. OTP sign-in for admin-role accounts, secure token storage, live platform overview and live order list. Approval queues, finance, refunds and settings are not yet connected.
+- Admin: apps/admin_app. OTP sign-in for admin-role accounts, secure token storage, live platform overview, live order list and pending merchant/rider verification queue with approve/reject actions. Finance, refunds and settings are not yet connected.
 
 ## Backend capabilities
 The NestJS API in services/api includes health and catalogue endpoints, OTP authentication foundation, access-token validation and role guards, customer profile/address and order endpoints, merchant/rider operations, customer tracking, admin overview/order/verification endpoints, and PostgreSQL order lifecycle safeguards.
@@ -62,8 +62,8 @@ Run each from its own directory:
 - [ ] Deploy API/PostgreSQL with backups, TLS, monitoring and restricted network access.
 - [ ] Configure production secrets and Africa's Talking; test OTP delivery and abuse limits.
 - [ ] Finish Customer authentication, real checkout, payment provider and refund reconciliation.
-- [ ] Replace Merchant demo data with authenticated API calls; persist menu and packaging changes.
-- [ ] Replace Rider demo data with authenticated API calls, device location permissions/background tracking and proof of delivery.
+- [ ] Add merchant branch selection and menu-item creation UI; complete packaging workflows. Current menu listing/editing/availability and order operations use authenticated API calls.
+- [ ] Finish Rider device location permissions/background tracking and delivery PIN proof; current availability and order lifecycle actions use authenticated API calls.
 - [ ] Connect Admin screens to protected endpoints and audit-safe workflows.
 - [ ] Add push notifications, customer support/chat and operational alerting.
 - [ ] Run staging end-to-end tests and test on physical Android devices.

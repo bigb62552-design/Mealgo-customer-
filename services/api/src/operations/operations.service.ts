@@ -71,13 +71,155 @@ export class OperationsService {
     });
   }
 
+
+  async merchantBranches(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT branch.id, branch.name
+       FROM merchant_branches branch
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY branch.name
+       LIMIT 100`,
+      [user.id],
+    ) };
+  }
+
+  async merchantMeals(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT meal.id, meal.name, meal.description, meal.image_url AS "imageUrl",
+              meal.price_tzs AS "priceTzs", meal.is_available AS "isAvailable",
+              meal.category_id AS "categoryId", meal.branch_id AS "branchId",
+              branch.name AS "branchName"
+       FROM meals meal
+       JOIN merchant_branches branch ON branch.id = meal.branch_id
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY branch.name, meal.name
+       LIMIT 500`,
+      [user.id],
+    ) };
+  }
+
+  async createMerchantMeal(user: AuthenticatedAccount, input: {
+    branchId: string; categoryId?: string | null; name: string;
+    description?: string | null; imageUrl?: string | null; priceTzs: number;
+  }) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.branchId)) throw new BadRequestException('Valid branchId is required');
+    const name = input.name?.trim();
+    if (!name || name.length > 160) throw new BadRequestException('Meal name must be 1–160 characters');
+    if (!Number.isSafeInteger(input.priceTzs) || input.priceTzs < 0) throw new BadRequestException('priceTzs must be a non-negative whole TZS amount');
+    if (input.categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.categoryId)) throw new BadRequestException('Invalid categoryId');
+    const rows = await this.db.query(
+      `INSERT INTO meals (branch_id, category_id, name, description, image_url, price_tzs)
+       SELECT branch.id, $3::uuid, $4, $5, $6, $7
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE branch.id = $1::uuid AND merchant.owner_account_id = $2
+       RETURNING id, branch_id AS "branchId", category_id AS "categoryId",
+                 name, description, image_url AS "imageUrl", price_tzs AS "priceTzs",
+                 is_available AS "isAvailable"`,
+      [input.branchId, user.id, input.categoryId ?? null, name, input.description?.trim() || null, input.imageUrl?.trim() || null, input.priceTzs],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant branch not found');
+    return { data: rows[0] };
+  }
+
+  async updateMerchantMeal(user: AuthenticatedAccount, mealId: string, input: {
+    name?: string; description?: string | null; imageUrl?: string | null; priceTzs?: number; categoryId?: string | null;
+  }) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mealId)) throw new NotFoundException('Meal not found');
+    if (input.name !== undefined && (!input.name.trim() || input.name.trim().length > 160)) throw new BadRequestException('Meal name must be 1–160 characters');
+    if (input.priceTzs !== undefined && (!Number.isSafeInteger(input.priceTzs) || input.priceTzs < 0)) throw new BadRequestException('priceTzs must be a non-negative whole TZS amount');
+    if (input.categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.categoryId)) throw new BadRequestException('Invalid categoryId');
+    const rows = await this.db.query(
+      `UPDATE meals meal SET
+         name = COALESCE($3, meal.name),
+         description = CASE WHEN $4::boolean THEN $5 ELSE meal.description END,
+         image_url = CASE WHEN $6::boolean THEN $7 ELSE meal.image_url END,
+         price_tzs = COALESCE($8, meal.price_tzs),
+         category_id = CASE WHEN $9::boolean THEN $10::uuid ELSE meal.category_id END,
+         updated_at = now()
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE meal.id = $1::uuid AND meal.branch_id = branch.id AND merchant.owner_account_id = $2
+       RETURNING meal.id, meal.name, meal.description, meal.image_url AS "imageUrl",
+                 meal.price_tzs AS "priceTzs", meal.category_id AS "categoryId",
+                 meal.is_available AS "isAvailable"`,
+      [mealId, user.id, input.name?.trim() ?? null, input.description !== undefined, input.description?.trim() ?? null,
+       input.imageUrl !== undefined, input.imageUrl?.trim() ?? null, input.priceTzs ?? null,
+       input.categoryId !== undefined, input.categoryId ?? null],
+    );
+    if (!rows[0]) throw new NotFoundException('Meal not found');
+    return { data: rows[0] };
+  }
+
+  async setMerchantMealAvailability(user: AuthenticatedAccount, mealId: string, available: boolean) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mealId)) throw new NotFoundException('Meal not found');
+    if (typeof available !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
+    const rows = await this.db.query(
+      `UPDATE meals meal SET is_available = $3, updated_at = now()
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE meal.id = $1::uuid AND meal.branch_id = branch.id AND merchant.owner_account_id = $2
+       RETURNING meal.id, meal.is_available AS "isAvailable"`,
+      [mealId, user.id, available],
+    );
+    if (!rows[0]) throw new NotFoundException('Meal not found');
+    return { data: rows[0] };
+  }
+
+
+  async merchantPackagingRequests(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT request.id, request.status, request.paper_bags_qty AS "paperBagsQty",
+              request.meal_boxes_qty AS "mealBoxesQty", request.drink_cups_qty AS "drinkCupsQty",
+              request.merchant_note AS "merchantNote", request.created_at AS "createdAt",
+              request.updated_at AS "updatedAt", branch.name AS "branchName"
+       FROM merchant_packaging_requests request
+       JOIN merchants merchant ON merchant.id = request.merchant_id
+       LEFT JOIN merchant_branches branch ON branch.id = request.branch_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY request.created_at DESC LIMIT 100`,
+      [user.id],
+    ) };
+  }
+
+  async createMerchantPackagingRequest(user: AuthenticatedAccount, input: {
+    branchId?: string | null; paperBagsQty: number; mealBoxesQty: number;
+    drinkCupsQty: number; merchantNote?: string | null;
+  }) {
+    const quantities = [input.paperBagsQty, input.mealBoxesQty, input.drinkCupsQty];
+    if (quantities.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 10000)) {
+      throw new BadRequestException('Packaging quantities must be whole numbers between 0 and 10000');
+    }
+    if (quantities.every((value) => value === 0)) {
+      throw new BadRequestException('Select at least one packaging type');
+    }
+    if (input.branchId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.branchId)) {
+      throw new BadRequestException('Invalid branchId');
+    }
+    const note = input.merchantNote?.trim() || null;
+    if (note && note.length > 1000) throw new BadRequestException('Merchant note cannot exceed 1000 characters');
+    const rows = await this.db.query(
+      `INSERT INTO merchant_packaging_requests
+         (merchant_id, branch_id, requested_by, paper_bags_qty, meal_boxes_qty, drink_cups_qty, merchant_note)
+       SELECT merchant.id, branch.id, $1, $3, $4, $5, $6
+       FROM merchants merchant
+       LEFT JOIN merchant_branches branch
+         ON branch.id = $2::uuid AND branch.merchant_id = merchant.id
+       WHERE merchant.owner_account_id = $1 AND ($2::uuid IS NULL OR branch.id IS NOT NULL)
+       RETURNING id, status, paper_bags_qty AS "paperBagsQty",
+                 meal_boxes_qty AS "mealBoxesQty", drink_cups_qty AS "drinkCupsQty",
+                 merchant_note AS "merchantNote", created_at AS "createdAt"`,
+      [user.id, input.branchId ?? null, ...quantities, note],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant or selected branch not found');
+    return { data: rows[0] };
+  }
+
   async riderAvailableOrders(user: AuthenticatedAccount) {
     const profile = await this.db.query("SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true", [user.id]);
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
     return { data: await this.db.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
-              b.name AS "branchName", b.address_text AS "pickupAddress",
-              o.delivery_address_snapshot AS "deliveryAddress"
+              b.name AS "branchName", b.address_text AS "pickupAddress"
        FROM orders o JOIN merchant_branches b ON b.id = o.branch_id
        WHERE o.status = 'ready_for_pickup'
        ORDER BY o.created_at ASC LIMIT 50`,
@@ -172,6 +314,27 @@ export class OperationsService {
        LEFT JOIN accounts rider ON rider.id = o.rider_id
        ORDER BY o.created_at DESC LIMIT 200`,
     ) };
+  }
+
+  async adminPendingVerifications() {
+    const [merchants, riders] = await Promise.all([
+      this.db.query(
+        `SELECT m.id, m.display_name AS "displayName", a.phone_e164 AS phone,
+                m.verification_status AS "verificationStatus", m.created_at AS "createdAt"
+         FROM merchants m JOIN accounts a ON a.id = m.owner_account_id
+         WHERE m.verification_status = 'pending'
+         ORDER BY m.created_at ASC LIMIT 100`,
+      ),
+      this.db.query(
+        `SELECT rp.account_id AS id, a.full_name AS "fullName", a.phone_e164 AS phone,
+                rp.transport_type AS "transportType", rp.vehicle_registration AS "vehicleRegistration",
+                rp.verification_status AS "verificationStatus", rp.created_at AS "createdAt"
+         FROM rider_profiles rp JOIN accounts a ON a.id = rp.account_id
+         WHERE rp.verification_status = 'pending'
+         ORDER BY rp.created_at ASC LIMIT 100`,
+      ),
+    ]);
+    return { data: { merchants, riders } };
   }
 
   async adminReviewMerchant(merchantId: string, decision: string) {

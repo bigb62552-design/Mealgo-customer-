@@ -15,6 +15,7 @@ test('rider dispatch feed requires an approved rider who is online', async () =>
   assert.equal(result.data[0].id, 'order-1');
   assert.deepEqual(calls[0].params, ['rider-1']);
   assert.match(calls[1].sql, /status = 'ready_for_pickup'/);
+  assert.doesNotMatch(calls[1].sql, /delivery_address_snapshot/);
 });
 
 test('unapproved or offline rider cannot read customer delivery addresses', async () => {
@@ -39,4 +40,92 @@ test('customer tracking query is scoped to the order owner', async () => {
   assert.equal(result.data.status, 'picked_up');
   assert.deepEqual(calls[0].params, ['11111111-1111-4111-8111-111111111111', 'customer-1']);
   assert.match(calls[0].sql, /o.customer_id = \$2/);
+});
+
+test('admin pending verification queue returns only pending merchants and riders', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      if (sql.includes('FROM merchants')) return [{ id: 'merchant-1', displayName: 'Test Kitchen' }];
+      if (sql.includes('FROM rider_profiles')) return [{ id: 'rider-1', fullName: 'Test Rider' }];
+      throw new Error('Unexpected query');
+    },
+  });
+  const result = await service.adminPendingVerifications();
+  assert.equal(result.data.merchants[0].id, 'merchant-1');
+  assert.equal(result.data.riders[0].id, 'rider-1');
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.sql.includes("verification_status = 'pending'")));
+});
+
+test('merchant can create a meal only inside an owned branch', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: 'meal-1', name: 'Pilau', priceTzs: '8000', isAvailable: true }];
+    },
+  });
+  const result = await service.createMerchantMeal(
+    { id: 'merchant-owner', role: 'merchant' },
+    { branchId: '11111111-1111-4111-8111-111111111111', name: ' Pilau ', priceTzs: 8000 },
+  );
+  assert.equal(result.data.id, 'meal-1');
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$2/);
+  assert.deepEqual(calls[0].params.slice(0, 2), ['11111111-1111-4111-8111-111111111111', 'merchant-owner']);
+});
+
+test('merchant meal creation rejects invalid price and empty name', async () => {
+  const service = new OperationsService({ async query() { throw new Error('Database must not be called'); } });
+  const base = { branchId: '11111111-1111-4111-8111-111111111111', name: 'Pilau', priceTzs: 8000 };
+  await assert.rejects(service.createMerchantMeal({ id: 'merchant-owner', role: 'merchant' }, { ...base, priceTzs: -1 }), /priceTzs/);
+  await assert.rejects(service.createMerchantMeal({ id: 'merchant-owner', role: 'merchant' }, { ...base, name: '  ' }), /Meal name/);
+});
+
+test('merchant meal availability update is scoped to merchant ownership', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: params[0], isAvailable: false }];
+    },
+  });
+  const result = await service.setMerchantMealAvailability(
+    { id: 'merchant-owner', role: 'merchant' },
+    '11111111-1111-4111-8111-111111111111',
+    false,
+  );
+  assert.equal(result.data.isAvailable, false);
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$2/);
+});
+
+
+test('merchant packaging requests are created only for an owned branch', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: 'request-1', status: 'submitted', paperBagsQty: 50 }];
+    },
+  });
+  const result = await service.createMerchantPackagingRequest(
+    { id: 'merchant-owner', role: 'merchant' },
+    { branchId: '11111111-1111-4111-8111-111111111111', paperBagsQty: 50, mealBoxesQty: 0, drinkCupsQty: 25 },
+  );
+  assert.equal(result.data.id, 'request-1');
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$1/);
+  assert.match(calls[0].sql, /branch.merchant_id = merchant.id/);
+  assert.deepEqual(calls[0].params, ['merchant-owner', '11111111-1111-4111-8111-111111111111', 50, 0, 25, null]);
+});
+
+test('merchant packaging requests reject empty and invalid quantities before database access', async () => {
+  const service = new OperationsService({ async query() { throw new Error('Database must not be called'); } });
+  const user = { id: 'merchant-owner', role: 'merchant' };
+  await assert.rejects(service.createMerchantPackagingRequest(user, {
+    paperBagsQty: 0, mealBoxesQty: 0, drinkCupsQty: 0,
+  }), /Select at least one/);
+  await assert.rejects(service.createMerchantPackagingRequest(user, {
+    paperBagsQty: -1, mealBoxesQty: 0, drinkCupsQty: 0,
+  }), /whole numbers/);
 });

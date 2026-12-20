@@ -36,6 +36,21 @@ class MerchantApi {
   Future<bool> hasSession() async => (await _storage.read(key:'mealgo_merchant_token')) != null;
   Future<void> signOut() async => _storage.delete(key:'mealgo_merchant_token');
 
+  Future<List<Map<String,dynamic>>> packagingRequests() async {
+    final body = await _get('/merchant/me/packaging-requests');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<Map<String,dynamic>> createPackagingRequest({
+    required int paperBagsQty, required int mealBoxesQty,
+    required int drinkCupsQty, String? merchantNote,
+  }) async => _post('/merchant/me/packaging-requests', {
+    'paperBagsQty': paperBagsQty,
+    'mealBoxesQty': mealBoxesQty,
+    'drinkCupsQty': drinkCupsQty,
+    if (merchantNote != null && merchantNote.trim().isNotEmpty) 'merchantNote': merchantNote.trim(),
+  });
+
   Future<List<Map<String,dynamic>>> orders() async {
     final body = await _get('/merchant/me/orders');
     return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
@@ -44,10 +59,43 @@ class MerchantApi {
   Future<Map<String,dynamic>> updateOrder(String id, String action) async =>
       _patch('/merchant/me/orders/$id/$action');
 
+  Future<List<Map<String,dynamic>>> branches() async {
+    final body = await _get('/merchant/branches');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<List<Map<String,dynamic>>> meals() async {
+    final body = await _get('/merchant/meals');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<Map<String,dynamic>> setMealAvailability(String id, bool available) async =>
+      _patchJson('/merchant/meals/$id/availability', {'isAvailable': available});
+
+  Future<Map<String,dynamic>> createMeal({required String branchId, required String name, required int priceTzs, String? description}) async =>
+      _post('/merchant/meals', {'branchId':branchId,'name':name,'priceTzs':priceTzs,'description':description});
+
+  Future<Map<String,dynamic>> updateMeal(String id, {required String name, required int priceTzs, String? description}) async =>
+      _patchJson('/merchant/meals/$id', {'name':name,'priceTzs':priceTzs,'description':description});
+
   Future<Map<String,dynamic>> _get(String path) async {
     final token = await _storage.read(key:'mealgo_merchant_token');
     if (token == null) throw Exception('Please sign in again');
     final response = await http.get(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token'});
+    return _decode(response);
+  }
+
+  Future<Map<String,dynamic>> _post(String path, Map<String,dynamic> data) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.post(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
+    return _decode(response);
+  }
+
+  Future<Map<String,dynamic>> _patchJson(String path, Map<String,dynamic> data) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.patch(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
     return _decode(response);
   }
 

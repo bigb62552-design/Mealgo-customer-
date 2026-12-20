@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
 import { RiderLocationUpdateDto } from './rider-location.dto';
@@ -12,6 +12,34 @@ export class MerchantOperationsController {
   private check(req: RequestWithUser) {
     if (req.user.role !== 'merchant') throw new ForbiddenException('Merchant account required');
     return req.user;
+  }
+  @Get('branches')
+  branches(@Req() req: RequestWithUser) { return this.ops.merchantBranches(this.check(req)); }
+  @Get('meals')
+  meals(@Req() req: RequestWithUser) { return this.ops.merchantMeals(this.check(req)); }
+  @Post('meals')
+  createMeal(@Req() req: RequestWithUser, @Body() body: { branchId: string; categoryId?: string | null; name: string; description?: string | null; imageUrl?: string | null; priceTzs: number }) {
+    return this.ops.createMerchantMeal(this.check(req), body);
+  }
+  @Patch('meals/:mealId')
+  updateMeal(@Req() req: RequestWithUser, @Param('mealId') id: string, @Body() body: { name?: string; description?: string | null; imageUrl?: string | null; priceTzs?: number; categoryId?: string | null }) {
+    return this.ops.updateMerchantMeal(this.check(req), id, body);
+  }
+  @Patch('meals/:mealId/availability')
+  mealAvailability(@Req() req: RequestWithUser, @Param('mealId') id: string, @Body('isAvailable') value: boolean) {
+    if (typeof value !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
+    return this.ops.setMerchantMealAvailability(this.check(req), id, value);
+  }
+  @Get('packaging-requests')
+  packagingRequests(@Req() req: RequestWithUser) {
+    return this.ops.merchantPackagingRequests(this.check(req));
+  }
+  @Post('packaging-requests')
+  createPackagingRequest(@Req() req: RequestWithUser, @Body() body: {
+    branchId?: string | null; paperBagsQty: number; mealBoxesQty: number;
+    drinkCupsQty: number; merchantNote?: string | null;
+  }) {
+    return this.ops.createMerchantPackagingRequest(this.check(req), body);
   }
   @Get('orders')
   list(@Req() req: RequestWithUser, @Query('status') status?: string) {
@@ -78,6 +106,11 @@ export class AdminOperationsController {
   overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
   @Get('orders')
   orders(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOrders(); }
+  @Get('verifications/pending')
+  pendingVerifications(@Req() req: RequestWithUser) {
+    this.check(req);
+    return this.ops.adminPendingVerifications();
+  }
   @Patch('merchants/:merchantId/verification')
   reviewMerchant(@Req() req: RequestWithUser, @Param('merchantId') id: string, @Body('status') status: string) {
     this.check(req); return this.ops.adminReviewMerchant(id, status);
