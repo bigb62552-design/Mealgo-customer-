@@ -15,6 +15,7 @@ test('rider dispatch feed requires an approved rider who is online', async () =>
   assert.equal(result.data[0].id, 'order-1');
   assert.deepEqual(calls[0].params, ['rider-1']);
   assert.match(calls[1].sql, /status = 'ready_for_pickup'/);
+  assert.doesNotMatch(calls[1].sql, /delivery_address_snapshot/);
 });
 
 test('unapproved or offline rider cannot read customer delivery addresses', async () => {
