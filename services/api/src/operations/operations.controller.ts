@@ -13,6 +13,16 @@ export class MerchantOperationsController {
     if (req.user.role !== 'merchant') throw new ForbiddenException('Merchant account required');
     return req.user;
   }
+  @Get('profile')
+  profile(@Req() req: RequestWithUser) { return this.ops.merchantProfile(this.check(req)); }
+  @Patch('profile')
+  updateProfile(@Req() req: RequestWithUser, @Body() body: { displayName?: string; description?: string | null; logoUrl?: string | null }) {
+    return this.ops.updateMerchantProfile(this.check(req), body);
+  }
+  @Patch('branches/:branchId/open')
+  setBranchOpen(@Req() req: RequestWithUser, @Param('branchId') id: string, @Body('isOpen') isOpen: boolean) {
+    return this.ops.setMerchantBranchOpen(this.check(req), id, isOpen);
+  }
   @Get('branches')
   branches(@Req() req: RequestWithUser) { return this.ops.merchantBranches(this.check(req)); }
   @Get('meals')

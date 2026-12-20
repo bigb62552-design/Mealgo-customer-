@@ -205,3 +205,22 @@ test('admin finance summary reports delivered gross volume without labelling it 
   assert.match(calls[0].sql,/status = 'delivered'/);
   assert.match(calls[0].sql,/SUM\(total_tzs\)/);
 });
+
+
+test('merchant profile is scoped to the authenticated owner and returns owned branches', async () => {
+  const calls=[];
+  const service=new OperationsService({async query(sql,params=[]){calls.push({sql,params});if(sql.includes('FROM merchants'))return [{id:'merchant-1',displayName:'MealGo Cafe'}];return [{id:'branch-1',name:'Town'}];}});
+  const result=await service.merchantProfile({id:'owner-1',role:'merchant'});
+  assert.equal(result.data.merchant.displayName,'MealGo Cafe');
+  assert.equal(result.data.branches[0].name,'Town');
+  assert.deepEqual(calls.map(c=>c.params),[['owner-1'],['merchant-1']]);
+});
+
+test('merchant branch availability update checks branch ownership', async () => {
+  const calls=[];
+  const service=new OperationsService({async query(sql,params=[]){calls.push({sql,params});return [{id:'branch-1',isOpen:true}];}});
+  const result=await service.setMerchantBranchOpen({id:'owner-1',role:'merchant'},'11111111-1111-4111-8111-111111111111',true);
+  assert.equal(result.data.isOpen,true);
+  assert.match(calls[0].sql,/merchant.owner_account_id = \$2/);
+  assert.deepEqual(calls[0].params,['11111111-1111-4111-8111-111111111111','owner-1',true]);
+});
