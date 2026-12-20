@@ -215,6 +215,24 @@ export class OperationsService {
     return { data: rows[0] };
   }
 
+
+  async riderProfile(user: AuthenticatedAccount) {
+    const rows = await this.db.query(
+      `SELECT account.id, account.full_name AS "fullName", account.phone_e164 AS "phoneE164",
+              profile.transport_type AS "transportType",
+              profile.vehicle_registration AS "vehicleRegistration",
+              profile.is_available AS "isAvailable",
+              profile.verification_status AS "verificationStatus"
+       FROM accounts account
+       JOIN rider_profiles profile ON profile.account_id = account.id
+       WHERE account.id = $1 AND account.role = 'rider'
+       LIMIT 1`,
+      [user.id],
+    );
+    if (!rows[0]) throw new NotFoundException('Rider profile not found');
+    return { data: rows[0] };
+  }
+
   async riderAvailableOrders(user: AuthenticatedAccount) {
     const profile = await this.db.query("SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true", [user.id]);
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
