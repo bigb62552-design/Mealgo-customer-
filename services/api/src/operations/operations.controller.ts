@@ -116,6 +116,11 @@ export class AdminOperationsController {
     const admin = this.check(req);
     return this.ops.adminUpdatePackagingRequest(admin.id, id, status);
   }
+  @Get('finance/summary')
+  financeSummary(@Req() req: RequestWithUser) {
+    this.check(req);
+    return this.ops.adminFinanceSummary();
+  }
   @Get('overview')
   overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
   @Get('orders')
