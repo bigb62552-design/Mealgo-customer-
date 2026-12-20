@@ -99,3 +99,33 @@ test('merchant meal availability update is scoped to merchant ownership', async 
   assert.equal(result.data.isAvailable, false);
   assert.match(calls[0].sql, /merchant.owner_account_id = \$2/);
 });
+
+
+test('merchant packaging requests are created only for an owned branch', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: 'request-1', status: 'submitted', paperBagsQty: 50 }];
+    },
+  });
+  const result = await service.createMerchantPackagingRequest(
+    { id: 'merchant-owner', role: 'merchant' },
+    { branchId: '11111111-1111-4111-8111-111111111111', paperBagsQty: 50, mealBoxesQty: 0, drinkCupsQty: 25 },
+  );
+  assert.equal(result.data.id, 'request-1');
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$1/);
+  assert.match(calls[0].sql, /branch.merchant_id = merchant.id/);
+  assert.deepEqual(calls[0].params, ['merchant-owner', '11111111-1111-4111-8111-111111111111', 50, 0, 25, null]);
+});
+
+test('merchant packaging requests reject empty and invalid quantities before database access', async () => {
+  const service = new OperationsService({ async query() { throw new Error('Database must not be called'); } });
+  const user = { id: 'merchant-owner', role: 'merchant' };
+  await assert.rejects(service.createMerchantPackagingRequest(user, {
+    paperBagsQty: 0, mealBoxesQty: 0, drinkCupsQty: 0,
+  }), /Select at least one/);
+  await assert.rejects(service.createMerchantPackagingRequest(user, {
+    paperBagsQty: -1, mealBoxesQty: 0, drinkCupsQty: 0,
+  }), /whole numbers/);
+});
