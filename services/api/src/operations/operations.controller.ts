@@ -63,6 +63,9 @@ export class RiderOperationsController {
     if (req.user.role !== 'rider') throw new ForbiddenException('Rider account required');
     return req.user;
   }
+
+  @Get('history')
+  history(@Req() req: RequestWithUser) { return this.ops.riderDeliveryHistory(this.check(req)); }
   @Get('orders/available')
   available(@Req() req: RequestWithUser) { this.check(req); return this.ops.riderAvailableOrders(req.user); }
   @Get('orders')
@@ -101,6 +104,17 @@ export class AdminOperationsController {
   private check(req: RequestWithUser) {
     if (req.user.role !== 'admin') throw new ForbiddenException('Admin account required');
     return req.user;
+  }
+
+  @Get('packaging-requests')
+  packagingRequests(@Req() req: RequestWithUser, @Query('status') status?: string) {
+    this.check(req);
+    return this.ops.adminPackagingRequests(status);
+  }
+  @Patch('packaging-requests/:requestId')
+  updatePackagingRequest(@Req() req: RequestWithUser, @Param('requestId') id: string, @Body('status') status: string) {
+    const admin = this.check(req);
+    return this.ops.adminUpdatePackagingRequest(admin.id, id, status);
   }
   @Get('overview')
   overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
