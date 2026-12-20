@@ -147,3 +147,48 @@ test('admin packaging request status is validated before update', async () => {
   const service = new OperationsService({async query(){throw new Error('Database must not be called');}});
   await assert.rejects(service.adminUpdatePackagingRequest('admin-1', '11111111-1111-4111-8111-111111111111', 'invented'), /Unsupported packaging request status/);
 });
+
+
+test('rider can mark a picked-up order delivered only with its correct customer PIN', async () => {
+  const { scryptSync } = await import('node:crypto');
+  const salt = '0123456789abcdef0123456789abcdef';
+  const hash = scryptSync('123456', salt, 64).toString('hex');
+  const statements = [];
+  const service = new OperationsService({
+    async transaction(work) {
+      return work({
+        async query(sql, params = []) {
+          statements.push({ sql, params });
+          if (sql.includes('SELECT delivery_pin_hash')) return { rows: [{ delivery_pin_hash: salt + ':' + hash }] };
+          if (sql.includes('UPDATE orders SET status')) return { rows: [{ id: params[0], status: 'delivered' }] };
+          return { rows: [] };
+        },
+      });
+    },
+  });
+  const result = await service.riderCompleteStep({ id: 'rider-1', role: 'rider' },
+    '11111111-1111-4111-8111-111111111111', 'deliver', '123456');
+  assert.equal(result.data.order.status, 'delivered');
+  assert.ok(statements.some((entry) => entry.sql.includes('delivery_pin_hash')));
+});
+
+test('rider cannot complete delivery with an incorrect customer PIN', async () => {
+  const { scryptSync } = await import('node:crypto');
+  const salt = '0123456789abcdef0123456789abcdef';
+  const hash = scryptSync('123456', salt, 64).toString('hex');
+  const statements = [];
+  const service = new OperationsService({
+    async transaction(work) {
+      return work({
+        async query(sql) {
+          statements.push(sql);
+          if (sql.includes('SELECT delivery_pin_hash')) return { rows: [{ delivery_pin_hash: salt + ':' + hash }] };
+          return { rows: [] };
+        },
+      });
+    },
+  });
+  await assert.rejects(service.riderCompleteStep({ id: 'rider-1', role: 'rider' },
+    '11111111-1111-4111-8111-111111111111', 'deliver', '000000'), /Incorrect delivery PIN/);
+  assert.equal(statements.some((sql) => sql.includes('UPDATE orders SET status')), false);
+});
