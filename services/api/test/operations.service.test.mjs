@@ -203,5 +203,5 @@ test('admin finance summary reports delivered gross volume without labelling it 
   assert.equal(result.data.deliveredOrders,4);
   assert.equal(result.data.grossDeliveredTzs,'48000');
   assert.match(calls[0].sql,/status = 'delivered'/);
-  assert.match(calls[0].sql,/SUM\\(total_tzs\\)/);
+  assert.match(calls[0].sql,/SUM\(total_tzs\)/);
 });
