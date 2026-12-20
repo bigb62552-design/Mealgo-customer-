@@ -9,7 +9,7 @@ class CustomerAuthGate extends StatefulWidget{
 class _CustomerAuthGateState extends State<CustomerAuthGate>{
  final api=CustomerAuthApi();String? token;bool loading=true;
  @override void initState(){super.initState();restore();}
- Future<void> restore()async{try{final value=await api.readToken();if(mounted)setState(()=>token=value);}finally{if(mounted)setState(()=>loading=false);}}
+ Future<void> restore()async{try{final value=await api.readToken();if(mounted)setState(()=>token=value);}catch(_){if(mounted)setState(()=>token=null);}finally{if(mounted)setState(()=>loading=false);}}
  @override Widget build(BuildContext context){
   if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
   if(token!=null)return AppShell(cartStore:widget.cartStore,accessToken:token!);
