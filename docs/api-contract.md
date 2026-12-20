@@ -129,3 +129,7 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 
 ### Admin finance visibility
 - `GET /admin/me/finance/summary` — delivered order counts, gross delivered order value, delivered delivery-fee totals and today's delivered volume. These are operational GMV figures, not platform revenue, settlements or payouts.
+
+
+### Rider profile
+- `GET /rider/me/profile` — authenticated rider name, phone, transport, vehicle registration, verification status and availability.
