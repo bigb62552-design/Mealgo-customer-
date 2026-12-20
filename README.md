@@ -104,3 +104,9 @@ Do not treat the project as production-ready until these blockers are completed 
 - `docs/platform-implementation-roadmap.md`
 - `services/api/src/auth/README.md`
 - `services/api/src/catalog/README.md`
+
+
+## Build Android test APKs from GitHub
+After deploying a reachable HTTPS API, open **Actions → Android debug APK builds → Run workflow** and enter the API base URL ending in `/api/v1`. The workflow generates the missing Android project scaffolds in the runner, builds Customer, Merchant, Rider and Admin debug APKs, and uploads each as a separate 14-day artifact. Rider location permissions are added to the generated Android manifest.
+
+These are **debug/test APKs**, not Play Store release builds. Production distribution still requires release signing keys, application IDs, privacy/legal review and physical-device acceptance testing.
