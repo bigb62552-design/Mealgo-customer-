@@ -224,3 +224,13 @@ test('merchant branch availability update checks branch ownership', async () => 
   assert.match(calls[0].sql,/merchant.owner_account_id = \$2/);
   assert.deepEqual(calls[0].params,['11111111-1111-4111-8111-111111111111','owner-1',true]);
 });
+
+
+test('rider profile returns only the authenticated rider profile', async () => {
+  const calls=[];
+  const service=new OperationsService({async query(sql,params=[]){calls.push({sql,params});return [{id:'rider-1',fullName:'Rider One',verificationStatus:'approved',isAvailable:true}];}});
+  const result=await service.riderProfile({id:'rider-1',role:'rider'});
+  assert.equal(result.data.verificationStatus,'approved');
+  assert.deepEqual(calls[0].params,['rider-1']);
+  assert.match(calls[0].sql,/account.id = \$1 AND account.role = 'rider'/);
+});

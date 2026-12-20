@@ -28,3 +28,7 @@ When the full Android/iOS Flutter platform folders are generated, configure:
 - iOS: `NSLocationWhenInUseUsageDescription` in `ios/Runner/Info.plist`.
 
 The app requests location permission at runtime and shows a status message if GPS or permission is unavailable.
+
+
+## Live rider profile
+The account screen loads the authenticated rider's profile and verification status from the API. The dashboard restores the actual online/offline state from the server instead of assuming offline after each app launch.
