@@ -135,3 +135,7 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 - `GET /merchant/me/profile` — authenticated merchant profile and owned branch details.
 - `PATCH /merchant/me/profile` — update business display name and description (optional HTTPS logo URL is supported by the API).
 - `PATCH /merchant/me/branches/{branchId}/open` with `{"isOpen":true|false}` — toggle ordering availability only for a branch owned by the authenticated merchant.
+
+
+### Rider profile
+- `GET /rider/me/profile` — authenticated rider name, phone, transport, vehicle registration, verification status and availability.
