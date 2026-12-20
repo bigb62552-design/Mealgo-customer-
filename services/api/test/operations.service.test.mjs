@@ -58,3 +58,44 @@ test('admin pending verification queue returns only pending merchants and riders
   assert.equal(calls.length, 2);
   assert.ok(calls.every(call => call.sql.includes("verification_status = 'pending'")));
 });
+
+test('merchant can create a meal only inside an owned branch', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: 'meal-1', name: 'Pilau', priceTzs: '8000', isAvailable: true }];
+    },
+  });
+  const result = await service.createMerchantMeal(
+    { id: 'merchant-owner', role: 'merchant' },
+    { branchId: '11111111-1111-4111-8111-111111111111', name: ' Pilau ', priceTzs: 8000 },
+  );
+  assert.equal(result.data.id, 'meal-1');
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$2/);
+  assert.deepEqual(calls[0].params.slice(0, 2), ['11111111-1111-4111-8111-111111111111', 'merchant-owner']);
+});
+
+test('merchant meal creation rejects invalid price and empty name', async () => {
+  const service = new OperationsService({ async query() { throw new Error('Database must not be called'); } });
+  const base = { branchId: '11111111-1111-4111-8111-111111111111', name: 'Pilau', priceTzs: 8000 };
+  await assert.rejects(service.createMerchantMeal({ id: 'merchant-owner', role: 'merchant' }, { ...base, priceTzs: -1 }), /priceTzs/);
+  await assert.rejects(service.createMerchantMeal({ id: 'merchant-owner', role: 'merchant' }, { ...base, name: '  ' }), /Meal name/);
+});
+
+test('merchant meal availability update is scoped to merchant ownership', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      return [{ id: params[0], isAvailable: false }];
+    },
+  });
+  const result = await service.setMerchantMealAvailability(
+    { id: 'merchant-owner', role: 'merchant' },
+    '11111111-1111-4111-8111-111111111111',
+    false,
+  );
+  assert.equal(result.data.isAvailable, false);
+  assert.match(calls[0].sql, /merchant.owner_account_id = \$2/);
+});
