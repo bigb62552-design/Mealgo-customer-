@@ -30,6 +30,17 @@ export class MerchantOperationsController {
     if (typeof value !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
     return this.ops.setMerchantMealAvailability(this.check(req), id, value);
   }
+  @Get('packaging-requests')
+  packagingRequests(@Req() req: RequestWithUser) {
+    return this.ops.merchantPackagingRequests(this.check(req));
+  }
+  @Post('packaging-requests')
+  createPackagingRequest(@Req() req: RequestWithUser, @Body() body: {
+    branchId?: string | null; paperBagsQty: number; mealBoxesQty: number;
+    drinkCupsQty: number; merchantNote?: string | null;
+  }) {
+    return this.ops.createMerchantPackagingRequest(this.check(req), body);
+  }
   @Get('orders')
   list(@Req() req: RequestWithUser, @Query('status') status?: string) {
     return this.ops.merchantOrders(this.check(req), status);
