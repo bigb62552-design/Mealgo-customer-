@@ -10,9 +10,10 @@ class _CustomerAuthGateState extends State<CustomerAuthGate>{
  final api=CustomerAuthApi();String? token;bool loading=true;
  @override void initState(){super.initState();restore();}
  Future<void> restore()async{try{final value=await api.readToken();if(mounted)setState(()=>token=value);}catch(_){if(mounted)setState(()=>token=null);}finally{if(mounted)setState(()=>loading=false);}}
+ Future<void> signOut()async{await api.signOut();widget.cartStore.clear();if(mounted)setState(()=>token=null);}
  @override Widget build(BuildContext context){
   if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
-  if(token!=null)return AppShell(cartStore:widget.cartStore,accessToken:token!);
+  if(token!=null)return AppShell(cartStore:widget.cartStore,accessToken:token!,onSignOut:signOut);
   return _CustomerLogin(api:api,onSignedIn:(value){setState(()=>token=value);});
  }
 }
