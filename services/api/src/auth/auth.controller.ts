@@ -8,6 +8,7 @@ import { AccessTokenService } from './access-token.service';
 import { RequestOtpDto, VerifyOtpDto } from './auth.dto';
 import { OtpChallengeService } from './otp-challenge.service';
 import { SmsDeliveryService } from './sms-delivery.service';
+import { AuthenticatedAccount } from './jwt-auth.guard';
 
 type AuthRequest = { socket?: { remoteAddress?: string }; ip?: string };
 
