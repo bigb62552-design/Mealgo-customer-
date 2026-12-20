@@ -26,6 +26,43 @@ class _SettingsScreenState extends State<SettingsScreen>{
    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}}
   name.dispose();description.dispose();
  }
+ Future<void> editHours(Map<String,dynamic> branch)async{
+  final id=branch['id'].toString();
+  try{
+   final result=await MerchantApi.instance.branchHours(id);
+   final existing=((result['data']?['hours'] as List?)??[]).cast<Map<String,dynamic>>();
+   final days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+   final controllers=<int,List<TextEditingController>>{};
+   final closed=<int,bool>{};
+   for(var day=0;day<7;day++){
+    final found=existing.where((v)=>v['weekday']==day).toList();
+    final row=found.isEmpty?null:found.first;
+    controllers[day]=[TextEditingController(text:row?['opensAt']?.toString()??'08:00'),TextEditingController(text:row?['closesAt']?.toString()??'22:00')];
+    closed[day]=row?['isClosed']==true;
+   }
+   if(!mounted)return;
+   final save=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
+    title:Text('Opening hours · ${branch['name']}'),
+    content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+     for(var day=0;day<7;day++)Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      CheckboxListTile(dense:true,contentPadding:EdgeInsets.zero,value:closed[day],title:Text(days[day]),onChanged:(v)=>setDialog(()=>closed[day]=v??false)),
+      if(!closed[day]!)Row(children:[
+       Expanded(child:TextField(controller:controllers[day]![0],decoration:const InputDecoration(labelText:'Opens',hintText:'08:00'))),
+       const SizedBox(width:8),
+       Expanded(child:TextField(controller:controllers[day]![1],decoration:const InputDecoration(labelText:'Closes',hintText:'22:00'))),
+      ]),
+     ])),
+    ]))),
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save hours'))],
+   )));
+   if(save==true){
+    final values=List.generate(7,(day)=>{'weekday':day,'opensAt':controllers[day]![0].text.trim(),'closesAt':controllers[day]![1].text.trim(),'isClosed':closed[day]??false});
+    await MerchantApi.instance.saveBranchHours(id,values);
+    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Opening hours saved.')));
+   }
+   for(final pair in controllers.values){pair[0].dispose();pair[1].dispose();}
+  }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+ }
  Future<void> toggleBranch(String id,bool value)async{
   setState(()=>saving=true);
   try{await MerchantApi.instance.setBranchOpen(id,value);await reload();}
@@ -46,11 +83,11 @@ class _SettingsScreenState extends State<SettingsScreen>{
     const SizedBox(height:16),const Text('Branch availability',style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
     const Text('Washa au zima kupokea oda kwa kila branch.'),
     if(branches.isEmpty)const ListTile(title:Text('No branches linked to this merchant account.')),
-    ...branches.map((b)=>Card(child:SwitchListTile(
+    ...branches.map((b)=>Card(child:Column(children:[SwitchListTile(
      value:b['isOpen']==true,onChanged:saving?null:(v)=>toggleBranch(b['id'].toString(),v),
      title:Text(b['name']?.toString()??'Branch'),subtitle:Text('${b['addressText']??''}'),
      secondary:const Icon(Icons.store_mall_directory_outlined),
-    ))),
+    ),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>editHours(b),icon:const Icon(Icons.schedule),label:const Text('Opening hours')))]))),
     const SizedBox(height:16),
     Card(child:ListTile(leading:const Icon(Icons.inventory_2_outlined,color:Color(0xFFFF6B4A)),title:const Text('MealGo packaging'),subtitle:const Text('Request branded packaging and view request status'),trailing:const Icon(Icons.chevron_right),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const PackagingRequestScreen())))),
     const SizedBox(height:12),

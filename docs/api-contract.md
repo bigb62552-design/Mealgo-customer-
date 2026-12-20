@@ -144,3 +144,8 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 ### Admin audit history
 - `GET /admin/me/audit-logs?limit=50` — returns recent administrative actions, actor, entity, metadata and timestamp (limit is bounded to 100).
 - Merchant/rider verification decisions and packaging request status changes are written to `admin_audit_logs` in the same database transaction as the operation.
+
+
+### Merchant branch opening hours
+- `GET /merchant/me/branches/{branchId}/hours` — read the seven-day schedule for an owned branch.
+- `PUT /merchant/me/branches/{branchId}/hours` with seven unique weekday entries — replace the schedule transactionally. Closed days and HH:mm opening/closing times are supported.

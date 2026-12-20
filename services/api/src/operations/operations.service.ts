@@ -134,6 +134,66 @@ export class OperationsService {
     return { data: rows[0] };
   }
 
+
+  async merchantBranchHours(user: AuthenticatedAccount, branchId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(branchId)) {
+      throw new NotFoundException('Merchant branch not found');
+    }
+    const owned = await this.db.query(
+      `SELECT branch.id FROM merchant_branches branch
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE branch.id = $1::uuid AND merchant.owner_account_id = $2`,
+      [branchId, user.id],
+    );
+    if (!owned[0]) throw new NotFoundException('Merchant branch not found');
+    const hours = await this.db.query(
+      `SELECT weekday, to_char(opens_at, 'HH24:MI') AS "opensAt",
+              to_char(closes_at, 'HH24:MI') AS "closesAt", is_closed AS "isClosed"
+       FROM merchant_branch_hours WHERE branch_id = $1::uuid ORDER BY weekday`,
+      [branchId],
+    );
+    return { data: { branchId, hours } };
+  }
+
+  async updateMerchantBranchHours(user: AuthenticatedAccount, branchId: string, hours: Array<{
+    weekday: number; opensAt: string; closesAt: string; isClosed: boolean;
+  }>) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(branchId)) {
+      throw new NotFoundException('Merchant branch not found');
+    }
+    if (!Array.isArray(hours) || hours.length !== 7) throw new BadRequestException('Provide opening hours for all seven weekdays');
+    const seen = new Set<number>();
+    for (const item of hours) {
+      if (!Number.isInteger(item.weekday) || item.weekday < 0 || item.weekday > 6 || seen.has(item.weekday)) {
+        throw new BadRequestException('Each weekday 0–6 must appear exactly once');
+      }
+      seen.add(item.weekday);
+      if (typeof item.isClosed !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.opensAt) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.closesAt)) {
+        throw new BadRequestException('Opening and closing times must use HH:mm');
+      }
+      if (!item.isClosed && item.opensAt === item.closesAt) throw new BadRequestException('Opening and closing times cannot be equal');
+    }
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [user.id]);
+      const owned = await client.query(
+        `SELECT branch.id FROM merchant_branches branch
+         JOIN merchants merchant ON merchant.id = branch.merchant_id
+         WHERE branch.id = $1::uuid AND merchant.owner_account_id = $2 FOR UPDATE`,
+        [branchId, user.id],
+      );
+      if (!owned.rows[0]) throw new NotFoundException('Merchant branch not found');
+      await client.query('DELETE FROM merchant_branch_hours WHERE branch_id = $1::uuid', [branchId]);
+      for (const item of hours) {
+        await client.query(
+          `INSERT INTO merchant_branch_hours (branch_id, weekday, opens_at, closes_at, is_closed)
+           VALUES ($1::uuid, $2, $3::time, $4::time, $5)`,
+          [branchId, item.weekday, item.opensAt, item.closesAt, item.isClosed],
+        );
+      }
+      return { data: { branchId, hours } };
+    });
+  }
+
   async merchantBranches(user: AuthenticatedAccount) {
     return { data: await this.db.query(
       `SELECT branch.id, branch.name

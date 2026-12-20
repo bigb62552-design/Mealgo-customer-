@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
 import { RiderLocationUpdateDto } from './rider-location.dto';
@@ -18,6 +18,14 @@ export class MerchantOperationsController {
   @Patch('profile')
   updateProfile(@Req() req: RequestWithUser, @Body() body: { displayName?: string; description?: string | null; logoUrl?: string | null }) {
     return this.ops.updateMerchantProfile(this.check(req), body);
+  }
+  @Get('branches/:branchId/hours')
+  branchHours(@Req() req: RequestWithUser, @Param('branchId') id: string) {
+    return this.ops.merchantBranchHours(this.check(req), id);
+  }
+  @Put('branches/:branchId/hours')
+  updateBranchHours(@Req() req: RequestWithUser, @Param('branchId') id: string, @Body('hours') hours: Array<{weekday:number;opensAt:string;closesAt:string;isClosed:boolean}>) {
+    return this.ops.updateMerchantBranchHours(this.check(req), id, hours);
   }
   @Patch('branches/:branchId/open')
   setBranchOpen(@Req() req: RequestWithUser, @Param('branchId') id: string, @Body('isOpen') isOpen: boolean) {

@@ -61,6 +61,11 @@ class MerchantApi {
       _patch('/merchant/me/orders/$id/$action');
 
 
+
+  Future<Map<String,dynamic>> branchHours(String id) => _get('/merchant/me/branches/$id/hours');
+  Future<Map<String,dynamic>> saveBranchHours(String id,List<Map<String,dynamic>> hours) =>
+      _putJson('/merchant/me/branches/$id/hours',{'hours':hours});
+
   Future<Map<String,dynamic>> profile() => _get('/merchant/me/profile');
   Future<Map<String,dynamic>> updateProfile({String? displayName,String? description}) =>
       _patchJson('/merchant/me/profile', {
@@ -100,6 +105,14 @@ class MerchantApi {
     final token = await _storage.read(key:'mealgo_merchant_token');
     if (token == null) throw Exception('Please sign in again');
     final response = await http.post(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
+    return _decode(response);
+  }
+
+
+  Future<Map<String,dynamic>> _putJson(String path,Map<String,dynamic> data) async {
+    final token=await _storage.read(key:'mealgo_merchant_token');
+    if(token==null)throw Exception('Please sign in again');
+    final response=await http.put(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
     return _decode(response);
   }
 
