@@ -3,10 +3,10 @@
 Separate Flutter app for restaurant and branch operators.
 
 ## Included in this first foundation
-- Merchant dashboard with sample metrics and recent orders.
-- Order inbox with local preview transitions: accept, reject, start preparation, mark ready.
-- Menu overview and sample availability controls.
-- Settings entry points for business profile, opening hours, MealGo packaging, staff, payouts and support.
+- Merchant dashboard connected to authenticated order and menu APIs.
+- Order inbox connected to authenticated order transitions: accept, reject, prepare and mark ready.
+- Menu creation, editing, pricing and availability saved through the merchant API.
+- MealGo packaging requests are submitted to the API and show request history.
 - MealGo cream, dark and coral theme.
 
 ## Run locally
@@ -19,5 +19,5 @@ flutter analyze --no-fatal-infos
 flutter test
 ```
 
-## Not connected yet
-All displayed merchant figures and orders are demo data. Order transitions, menu edits, authentication, staff permissions, packaging requests and payouts are not connected to a live API. Do not use this prototype to accept real orders.
+## Still not connected
+Merchant authentication, menu management, order actions and packaging requests use the MealGo API. Staff permissions, business profile editing, opening hours management, payout ledger and payment settlement are still pending. Production use requires configured API hosting, SMS delivery and the database migrations to be applied.
