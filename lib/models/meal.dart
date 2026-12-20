@@ -7,6 +7,7 @@ class Meal {
     required this.price,
     this.rating = 4.7,
     this.emoji = '🍽️',
+    this.branchId,
   });
 
   final String id;
@@ -16,6 +17,7 @@ class Meal {
   final int price;
   final double rating;
   final String emoji;
+  final String? branchId;
 
   factory Meal.fromJson(Map<String, dynamic> json) {
     final rawPrice = json['price_tzs'];
@@ -26,6 +28,7 @@ class Meal {
       restaurant: '${json['merchant_name'] ?? json['branch_name'] ?? 'MealGo merchant'}',
       description: '${json['description'] ?? ''}',
       price: price,
+      branchId: json['branch_id'] as String?,
     );
   }
 }
