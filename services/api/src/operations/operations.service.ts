@@ -355,6 +355,21 @@ export class OperationsService {
     ) };
   }
 
+
+  async adminFinanceSummary() {
+    const rows = await this.db.query(
+      `SELECT
+         COUNT(*) FILTER (WHERE status = 'delivered')::int AS "deliveredOrders",
+         COALESCE(SUM(total_tzs) FILTER (WHERE status = 'delivered'), 0)::text AS "grossDeliveredTzs",
+         COALESCE(SUM(delivery_fee_tzs) FILTER (WHERE status = 'delivered'), 0)::text AS "deliveredFeesTzs",
+         COUNT(*) FILTER (WHERE status NOT IN ('delivered','rejected','cancelled'))::int AS "openOrders",
+         COUNT(*) FILTER (WHERE status = 'delivered' AND created_at >= date_trunc('day', now()))::int AS "deliveredToday",
+         COALESCE(SUM(total_tzs) FILTER (WHERE status = 'delivered' AND created_at >= date_trunc('day', now())), 0)::text AS "grossDeliveredTodayTzs"
+       FROM orders`,
+    );
+    return { data: rows[0] ?? {} };
+  }
+
   async adminOverview() {
     const rows = await this.db.query(
       `SELECT

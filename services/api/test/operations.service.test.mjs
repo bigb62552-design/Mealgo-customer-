@@ -192,3 +192,16 @@ test('rider cannot complete delivery with an incorrect customer PIN', async () =
     '11111111-1111-4111-8111-111111111111', 'deliver', '000000'), /Incorrect delivery PIN/);
   assert.equal(statements.some((sql) => sql.includes('UPDATE orders SET status')), false);
 });
+
+
+test('admin finance summary reports delivered gross volume without labelling it platform revenue', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) { calls.push({sql, params}); return [{deliveredOrders:4,grossDeliveredTzs:'48000',deliveredFeesTzs:'6000',openOrders:2}]; },
+  });
+  const result = await service.adminFinanceSummary();
+  assert.equal(result.data.deliveredOrders,4);
+  assert.equal(result.data.grossDeliveredTzs,'48000');
+  assert.match(calls[0].sql,/status = 'delivered'/);
+  assert.match(calls[0].sql,/SUM\(total_tzs\)/);
+});
