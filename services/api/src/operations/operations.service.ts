@@ -71,6 +71,88 @@ export class OperationsService {
     });
   }
 
+
+  async merchantMeals(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT meal.id, meal.name, meal.description, meal.image_url AS "imageUrl",
+              meal.price_tzs AS "priceTzs", meal.is_available AS "isAvailable",
+              meal.category_id AS "categoryId", meal.branch_id AS "branchId",
+              branch.name AS "branchName"
+       FROM meals meal
+       JOIN merchant_branches branch ON branch.id = meal.branch_id
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY branch.name, meal.name
+       LIMIT 500`,
+      [user.id],
+    ) };
+  }
+
+  async createMerchantMeal(user: AuthenticatedAccount, input: {
+    branchId: string; categoryId?: string | null; name: string;
+    description?: string | null; imageUrl?: string | null; priceTzs: number;
+  }) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.branchId)) throw new BadRequestException('Valid branchId is required');
+    const name = input.name?.trim();
+    if (!name || name.length > 160) throw new BadRequestException('Meal name must be 1–160 characters');
+    if (!Number.isSafeInteger(input.priceTzs) || input.priceTzs < 0) throw new BadRequestException('priceTzs must be a non-negative whole TZS amount');
+    if (input.categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.categoryId)) throw new BadRequestException('Invalid categoryId');
+    const rows = await this.db.query(
+      `INSERT INTO meals (branch_id, category_id, name, description, image_url, price_tzs)
+       SELECT branch.id, $3::uuid, $4, $5, $6, $7
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE branch.id = $1::uuid AND merchant.owner_account_id = $2
+       RETURNING id, branch_id AS "branchId", category_id AS "categoryId",
+                 name, description, image_url AS "imageUrl", price_tzs AS "priceTzs",
+                 is_available AS "isAvailable"`,
+      [input.branchId, user.id, input.categoryId ?? null, name, input.description?.trim() || null, input.imageUrl?.trim() || null, input.priceTzs],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant branch not found');
+    return { data: rows[0] };
+  }
+
+  async updateMerchantMeal(user: AuthenticatedAccount, mealId: string, input: {
+    name?: string; description?: string | null; imageUrl?: string | null; priceTzs?: number; categoryId?: string | null;
+  }) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mealId)) throw new NotFoundException('Meal not found');
+    if (input.name !== undefined && (!input.name.trim() || input.name.trim().length > 160)) throw new BadRequestException('Meal name must be 1–160 characters');
+    if (input.priceTzs !== undefined && (!Number.isSafeInteger(input.priceTzs) || input.priceTzs < 0)) throw new BadRequestException('priceTzs must be a non-negative whole TZS amount');
+    if (input.categoryId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.categoryId)) throw new BadRequestException('Invalid categoryId');
+    const rows = await this.db.query(
+      `UPDATE meals meal SET
+         name = COALESCE($3, meal.name),
+         description = CASE WHEN $4::boolean THEN $5 ELSE meal.description END,
+         image_url = CASE WHEN $6::boolean THEN $7 ELSE meal.image_url END,
+         price_tzs = COALESCE($8, meal.price_tzs),
+         category_id = CASE WHEN $9::boolean THEN $10::uuid ELSE meal.category_id END,
+         updated_at = now()
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE meal.id = $1::uuid AND meal.branch_id = branch.id AND merchant.owner_account_id = $2
+       RETURNING meal.id, meal.name, meal.description, meal.image_url AS "imageUrl",
+                 meal.price_tzs AS "priceTzs", meal.category_id AS "categoryId",
+                 meal.is_available AS "isAvailable"`,
+      [mealId, user.id, input.name?.trim() ?? null, input.description !== undefined, input.description?.trim() ?? null,
+       input.imageUrl !== undefined, input.imageUrl?.trim() ?? null, input.priceTzs ?? null,
+       input.categoryId !== undefined, input.categoryId ?? null],
+    );
+    if (!rows[0]) throw new NotFoundException('Meal not found');
+    return { data: rows[0] };
+  }
+
+  async setMerchantMealAvailability(user: AuthenticatedAccount, mealId: string, available: boolean) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(mealId)) throw new NotFoundException('Meal not found');
+    if (typeof available !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
+    const rows = await this.db.query(
+      `UPDATE meals meal SET is_available = $3, updated_at = now()
+       FROM merchant_branches branch JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE meal.id = $1::uuid AND meal.branch_id = branch.id AND merchant.owner_account_id = $2
+       RETURNING meal.id, meal.is_available AS "isAvailable"`,
+      [mealId, user.id, available],
+    );
+    if (!rows[0]) throw new NotFoundException('Meal not found');
+    return { data: rows[0] };
+  }
+
   async riderAvailableOrders(user: AuthenticatedAccount) {
     const profile = await this.db.query("SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true", [user.id]);
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
