@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
 import { RiderLocationUpdateDto } from './rider-location.dto';
@@ -12,6 +12,21 @@ export class MerchantOperationsController {
   private check(req: RequestWithUser) {
     if (req.user.role !== 'merchant') throw new ForbiddenException('Merchant account required');
     return req.user;
+  }
+  @Get('meals')
+  meals(@Req() req: RequestWithUser) { return this.ops.merchantMeals(this.check(req)); }
+  @Post('meals')
+  createMeal(@Req() req: RequestWithUser, @Body() body: { branchId: string; categoryId?: string | null; name: string; description?: string | null; imageUrl?: string | null; priceTzs: number }) {
+    return this.ops.createMerchantMeal(this.check(req), body);
+  }
+  @Patch('meals/:mealId')
+  updateMeal(@Req() req: RequestWithUser, @Param('mealId') id: string, @Body() body: { name?: string; description?: string | null; imageUrl?: string | null; priceTzs?: number; categoryId?: string | null }) {
+    return this.ops.updateMerchantMeal(this.check(req), id, body);
+  }
+  @Patch('meals/:mealId/availability')
+  mealAvailability(@Req() req: RequestWithUser, @Param('mealId') id: string, @Body('isAvailable') value: boolean) {
+    if (typeof value !== 'boolean') throw new BadRequestException('isAvailable must be boolean');
+    return this.ops.setMerchantMealAvailability(this.check(req), id, value);
   }
   @Get('orders')
   list(@Req() req: RequestWithUser, @Query('status') status?: string) {
