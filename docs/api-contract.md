@@ -129,3 +129,9 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 
 ### Admin finance visibility
 - `GET /admin/me/finance/summary` — delivered order counts, gross delivered order value, delivered delivery-fee totals and today's delivered volume. These are operational GMV figures, not platform revenue, settlements or payouts.
+
+
+### Merchant profile and branch availability
+- `GET /merchant/me/profile` — authenticated merchant profile and owned branch details.
+- `PATCH /merchant/me/profile` — update business display name and description (optional HTTPS logo URL is supported by the API).
+- `PATCH /merchant/me/branches/{branchId}/open` with `{"isOpen":true|false}` — toggle ordering availability only for a branch owned by the authenticated merchant.
