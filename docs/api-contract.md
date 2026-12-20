@@ -123,5 +123,5 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 
 
 ### Delivery PIN
-- Customer order creation returns a one-time 6-digit `deliveryPin`; only a salted scrypt hash is stored in `orders.delivery_pin_hash`.
+- Customer order creation returns a one-time 6-digit `deliveryPin`; only a salted scrypt hash is stored in `orders.delivery_pin_hash`. The customer app displays the PIN in the order-received confirmation.
 - Rider completion requires `PATCH /rider/me/orders/{orderId}/deliver` with a `deliveryPin` value. The order is marked delivered only after the authenticated assigned rider's PIN matches.
