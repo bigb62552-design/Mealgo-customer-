@@ -81,6 +81,7 @@ test('creates a customer order using database meal prices inside one transaction
       deliveryAddress: { recipientName: 'Test', recipientPhone: '+255700000000', addressText: 'Morogoro' },
     });
     assert.equal(result.data.order.status, 'pending_confirmation');
+    assert.match(result.data.deliveryPin, /^\\d{6}$/);
     assert.equal(result.data.items[0].lineTotalTzs, '16000');
     const insert = calls.find((call) => call.sql.includes('INSERT INTO orders'));
     assert.equal(insert.params[5], '16000');
@@ -88,6 +89,9 @@ test('creates a customer order using database meal prices inside one transaction
     assert.equal(insert.params[7], '17500');
     assert.ok(calls.some((call) => call.sql.includes('set_config')));
     assert.ok(calls.some((call) => call.sql.includes('INSERT INTO order_items')));
+    const orderInsert = calls.find((call) => call.sql.includes('INSERT INTO orders'));
+    assert.match(orderInsert.sql, /delivery_pin_hash/);
+    assert.match(orderInsert.params[9], /^[a-f0-9]{32}:[a-f0-9]{128}$/);
   } finally {
     if (previousFee === undefined) delete process.env.DEFAULT_DELIVERY_FEE_TZS;
     else process.env.DEFAULT_DELIVERY_FEE_TZS = previousFee;
