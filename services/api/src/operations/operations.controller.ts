@@ -78,6 +78,11 @@ export class AdminOperationsController {
   overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
   @Get('orders')
   orders(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOrders(); }
+  @Get('verifications/pending')
+  pendingVerifications(@Req() req: RequestWithUser) {
+    this.check(req);
+    return this.ops.adminPendingVerifications();
+  }
   @Patch('merchants/:merchantId/verification')
   reviewMerchant(@Req() req: RequestWithUser, @Param('merchantId') id: string, @Body('status') status: string) {
     this.check(req); return this.ops.adminReviewMerchant(id, status);
