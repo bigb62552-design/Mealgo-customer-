@@ -104,7 +104,7 @@ export class AuthController {
     if (!account || account.status !== 'active' || !['customer', 'merchant', 'rider', 'admin'].includes(account.role)) {
       throw new ForbiddenException('This account cannot sign in');
     }
-    const token = this.tokens.issue({ id: account.id, role: 'customer' });
+    const token = this.tokens.issue({ id: account.id, role: account.role as AuthenticatedAccount['role'] });
     return { data: { account: { id: account.id, role: account.role }, ...token } };
   }
 }
