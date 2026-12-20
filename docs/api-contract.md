@@ -112,3 +112,11 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 ### Merchant packaging
 - `GET /merchant/me/packaging-requests` — list packaging requests belonging to the authenticated merchant.
 - `POST /merchant/me/packaging-requests` — submit a packaging request with `paperBagsQty`, `mealBoxesQty`, `drinkCupsQty`, and optional `branchId` / `merchantNote`. Quantities must be whole numbers from 0 to 10,000 and at least one must be greater than zero. A supplied branch must belong to the authenticated merchant.
+
+
+### Rider delivery history
+- `GET /rider/me/history` — returns the authenticated rider's completed deliveries (no payment/earnings claims).
+
+### Admin packaging operations
+- `GET /admin/me/packaging-requests?status=submitted` — list requests, optionally filtered by status.
+- `PATCH /admin/me/packaging-requests/{requestId}` — update status to `reviewing`, `approved`, `fulfilled`, or `rejected`.
