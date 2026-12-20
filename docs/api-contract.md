@@ -120,3 +120,8 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 ### Admin packaging operations
 - `GET /admin/me/packaging-requests?status=submitted` — list requests, optionally filtered by status.
 - `PATCH /admin/me/packaging-requests/{requestId}` — update status to `reviewing`, `approved`, `fulfilled`, or `rejected`.
+
+
+### Delivery PIN
+- Customer order creation returns a one-time 6-digit `deliveryPin`; only a salted scrypt hash is stored in `orders.delivery_pin_hash`.
+- Rider completion requires `PATCH /rider/me/orders/{orderId}/deliver` with a `deliveryPin` value. The order is marked delivered only after the authenticated assigned rider's PIN matches.
