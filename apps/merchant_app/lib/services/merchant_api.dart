@@ -44,10 +44,38 @@ class MerchantApi {
   Future<Map<String,dynamic>> updateOrder(String id, String action) async =>
       _patch('/merchant/me/orders/$id/$action');
 
+  Future<List<Map<String,dynamic>>> meals() async {
+    final body = await _get('/merchant/meals');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<Map<String,dynamic>> setMealAvailability(String id, bool available) async =>
+      _patchJson('/merchant/meals/$id/availability', {'isAvailable': available});
+
+  Future<Map<String,dynamic>> createMeal({required String branchId, required String name, required int priceTzs, String? description}) async =>
+      _post('/merchant/meals', {'branchId':branchId,'name':name,'priceTzs':priceTzs,'description':description});
+
+  Future<Map<String,dynamic>> updateMeal(String id, {required String name, required int priceTzs, String? description}) async =>
+      _patchJson('/merchant/meals/$id', {'name':name,'priceTzs':priceTzs,'description':description});
+
   Future<Map<String,dynamic>> _get(String path) async {
     final token = await _storage.read(key:'mealgo_merchant_token');
     if (token == null) throw Exception('Please sign in again');
     final response = await http.get(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token'});
+    return _decode(response);
+  }
+
+  Future<Map<String,dynamic>> _post(String path, Map<String,dynamic> data) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.post(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
+    return _decode(response);
+  }
+
+  Future<Map<String,dynamic>> _patchJson(String path, Map<String,dynamic> data) async {
+    final token = await _storage.read(key:'mealgo_merchant_token');
+    if (token == null) throw Exception('Please sign in again');
+    final response = await http.patch(Uri.parse('$_base$path'),headers:{'Authorization':'Bearer $token','Content-Type':'application/json'},body:jsonEncode(data));
     return _decode(response);
   }
 
