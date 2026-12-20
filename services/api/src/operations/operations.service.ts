@@ -72,6 +72,18 @@ export class OperationsService {
   }
 
 
+  async merchantBranches(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT branch.id, branch.name
+       FROM merchant_branches branch
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY branch.name
+       LIMIT 100`,
+      [user.id],
+    ) };
+  }
+
   async merchantMeals(user: AuthenticatedAccount) {
     return { data: await this.db.query(
       `SELECT meal.id, meal.name, meal.description, meal.image_url AS "imageUrl",
