@@ -120,3 +120,7 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 ### Admin packaging operations
 - `GET /admin/me/packaging-requests?status=submitted` — list requests, optionally filtered by status.
 - `PATCH /admin/me/packaging-requests/{requestId}` — update status to `reviewing`, `approved`, `fulfilled`, or `rejected`.
+
+
+### Admin finance visibility
+- `GET /admin/me/finance/summary` — delivered order counts, gross delivered order value, delivered delivery-fee totals and today's delivered volume. These are operational GMV figures, not platform revenue, settlements or payouts.
