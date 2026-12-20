@@ -59,6 +59,16 @@ class MerchantApi {
   Future<Map<String,dynamic>> updateOrder(String id, String action) async =>
       _patch('/merchant/me/orders/$id/$action');
 
+
+  Future<Map<String,dynamic>> profile() => _get('/merchant/me/profile');
+  Future<Map<String,dynamic>> updateProfile({String? displayName,String? description}) =>
+      _patchJson('/merchant/me/profile', {
+        if(displayName!=null)'displayName':displayName,
+        if(description!=null)'description':description,
+      });
+  Future<Map<String,dynamic>> setBranchOpen(String id,bool isOpen) =>
+      _patchJson('/merchant/me/branches/$id/open',{'isOpen':isOpen});
+
   Future<List<Map<String,dynamic>>> branches() async {
     final body = await _get('/merchant/branches');
     return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
