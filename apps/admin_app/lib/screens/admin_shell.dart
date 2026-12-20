@@ -78,7 +78,33 @@ class _PackagingOpsState extends State<_PackagingOps>{
   ]));
  });
 }
-class _Finance extends StatelessWidget{const _Finance();@override Widget build(BuildContext context)=>const _Info(title:'Finance & reconciliation',detail:'No payment provider, settlement ledger or refund API is connected yet. Financial figures are intentionally not fabricated.');}
+class _Finance extends StatefulWidget{const _Finance();@override State<_Finance> createState()=>_FinanceState();}
+class _FinanceState extends State<_Finance>{
+ late Future<Map<String,dynamic>> future;
+ @override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/finance/summary');}
+ Future<void> reload()async{setState(()=>future=AdminApi.instance.get('/admin/me/finance/summary'));}
+ @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+  if(s.hasError)return _Error(s.error.toString(),reload);
+  final d=(s.data?['data'] as Map<String,dynamic>?)??{};
+  return RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.all(18),children:[
+   const Text('Finance visibility',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),
+   const SizedBox(height:8),
+   const Text('Hizi ni takwimu za oda zilizowasilishwa (GMV), si mapato ya MealGo wala fedha zilizolipwa.'),
+   const SizedBox(height:14),
+   Wrap(spacing:10,runSpacing:10,children:[
+    _Metric('Delivered orders','${d['deliveredOrders']??0}'),
+    _Metric('Open orders','${d['openOrders']??0}'),
+    _Metric('Gross delivered value','TSh ${d['grossDeliveredTzs']??0}'),
+    _Metric('Delivery fees in delivered orders','TSh ${d['deliveredFeesTzs']??0}'),
+    _Metric('Delivered today','${d['deliveredToday']??0}'),
+    _Metric('Gross delivered today','TSh ${d['grossDeliveredTodayTzs']??0}'),
+   ]),
+   const SizedBox(height:18),
+   const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Payment collection, merchant settlements, rider payouts, platform commission and refunds remain disabled until a payment provider and double-entry ledger are connected.'))),
+  ]));
+ });
+}
 class _Settings extends StatelessWidget{const _Settings();@override Widget build(BuildContext context)=>const _Info(title:'Administration settings',detail:'Admin session is authenticated. Role management, audit-log browsing and operational configuration endpoints are still to be implemented.');}
 class _Info extends StatelessWidget{const _Info({required this.title,required this.detail});final String title,detail;@override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(20),children:[Text(title,style:const TextStyle(fontSize:24,fontWeight:FontWeight.bold)),const SizedBox(height:12),Card(child:Padding(padding:const EdgeInsets.all(18),child:Text(detail))) ]);}
 class _Error extends StatelessWidget{const _Error(this.message,this.retry);final String message;final VoidCallback retry;@override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(message,textAlign:TextAlign.center),const SizedBox(height:12),FilledButton(onPressed:retry,child:const Text('Retry'))])));}
