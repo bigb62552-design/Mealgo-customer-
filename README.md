@@ -4,7 +4,7 @@ MealGo is a multi-app food-delivery platform foundation: Customer, Merchant, Rid
 
 ## Applications
 - Customer: root Flutter project. Home/Search catalogue can call the API; several other destinations remain previews.
-- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Authenticated menu API now supports listing, creating, editing and toggling meal availability for the merchant's own branches; the Flutter menu-management UI still needs wiring. Packaging remains a preview.
+- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Authenticated menu API now supports listing, creating, editing and toggling meal availability for the merchant's own branches; the Merchant Flutter dashboard now includes a server-backed Menu tab with item listing, price/description editing and availability toggles; item creation still needs branch-selection UI. Packaging remains a preview.
 - Rider: apps/rider_app. OTP sign-in for rider-role accounts, secure token storage, server-backed availability, available/assigned order lists, claim, pickup and delivery actions. Device GPS/background tracking and earnings are not wired.
 - Admin: apps/admin_app. OTP sign-in for admin-role accounts, secure token storage, live platform overview, live order list and pending merchant/rider verification queue with approve/reject actions. Finance, refunds and settings are not yet connected.
 
@@ -62,7 +62,7 @@ Run each from its own directory:
 - [ ] Deploy API/PostgreSQL with backups, TLS, monitoring and restricted network access.
 - [ ] Configure production secrets and Africa's Talking; test OTP delivery and abuse limits.
 - [ ] Finish Customer authentication, real checkout, payment provider and refund reconciliation.
-- [ ] Wire Merchant Flutter menu screens to the menu CRUD API and finish packaging workflows; current order operations use authenticated API calls.
+- [ ] Add merchant branch selection and menu-item creation UI; complete packaging workflows. Current menu listing/editing/availability and order operations use authenticated API calls.
 - [ ] Finish Rider device location permissions/background tracking and delivery PIN proof; current availability and order lifecycle actions use authenticated API calls.
 - [ ] Connect Admin screens to protected endpoints and audit-safe workflows.
 - [ ] Add push notifications, customer support/chat and operational alerting.
