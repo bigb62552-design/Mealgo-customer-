@@ -36,6 +36,21 @@ class MerchantApi {
   Future<bool> hasSession() async => (await _storage.read(key:'mealgo_merchant_token')) != null;
   Future<void> signOut() async => _storage.delete(key:'mealgo_merchant_token');
 
+  Future<List<Map<String,dynamic>>> packagingRequests() async {
+    final body = await _get('/merchant/me/packaging-requests');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
+  Future<Map<String,dynamic>> createPackagingRequest({
+    required int paperBagsQty, required int mealBoxesQty,
+    required int drinkCupsQty, String? merchantNote,
+  }) async => _post('/merchant/me/packaging-requests', {
+    'paperBagsQty': paperBagsQty,
+    'mealBoxesQty': mealBoxesQty,
+    'drinkCupsQty': drinkCupsQty,
+    if (merchantNote != null && merchantNote.trim().isNotEmpty) 'merchantNote': merchantNote.trim(),
+  });
+
   Future<List<Map<String,dynamic>>> orders() async {
     final body = await _get('/merchant/me/orders');
     return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
