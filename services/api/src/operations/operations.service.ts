@@ -73,6 +73,67 @@ export class OperationsService {
   }
 
 
+
+  async merchantProfile(user: AuthenticatedAccount) {
+    const merchants = await this.db.query(
+      `SELECT id, display_name AS "displayName", description,
+              logo_url AS "logoUrl", verification_status AS "verificationStatus"
+       FROM merchants WHERE owner_account_id = $1 ORDER BY created_at ASC LIMIT 1`,
+      [user.id],
+    );
+    if (!merchants[0]) throw new NotFoundException('Merchant profile not found');
+    const branches = await this.db.query(
+      `SELECT id, name, address_text AS "addressText", phone, is_open AS "isOpen"
+       FROM merchant_branches WHERE merchant_id = $1 ORDER BY name`,
+      [merchants[0].id],
+    );
+    return { data: { merchant: merchants[0], branches } };
+  }
+
+  async updateMerchantProfile(user: AuthenticatedAccount, input: {
+    displayName?: string; description?: string | null; logoUrl?: string | null;
+  }) {
+    if (input.displayName !== undefined && (!input.displayName.trim() || input.displayName.trim().length > 160)) {
+      throw new BadRequestException('Business name must be 1–160 characters');
+    }
+    if (input.description !== undefined && (input.description?.length ?? 0) > 2000) {
+      throw new BadRequestException('Description cannot exceed 2000 characters');
+    }
+    if (input.logoUrl && !/^https:\/\//i.test(input.logoUrl.trim())) {
+      throw new BadRequestException('logoUrl must use HTTPS');
+    }
+    const rows = await this.db.query(
+      `UPDATE merchants SET
+         display_name = COALESCE($2, display_name),
+         description = CASE WHEN $3::boolean THEN $4 ELSE description END,
+         logo_url = CASE WHEN $5::boolean THEN $6 ELSE logo_url END
+       WHERE owner_account_id = $1
+       RETURNING id, display_name AS "displayName", description,
+                 logo_url AS "logoUrl", verification_status AS "verificationStatus"`,
+      [user.id, input.displayName?.trim() ?? null, input.description !== undefined,
+       input.description?.trim() ?? null, input.logoUrl !== undefined, input.logoUrl?.trim() ?? null],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant profile not found');
+    return { data: rows[0] };
+  }
+
+  async setMerchantBranchOpen(user: AuthenticatedAccount, branchId: string, isOpen: boolean) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(branchId)) {
+      throw new NotFoundException('Merchant branch not found');
+    }
+    if (typeof isOpen !== 'boolean') throw new BadRequestException('isOpen must be boolean');
+    const rows = await this.db.query(
+      `UPDATE merchant_branches branch SET is_open = $3
+       FROM merchants merchant
+       WHERE branch.id = $1::uuid AND branch.merchant_id = merchant.id
+         AND merchant.owner_account_id = $2
+       RETURNING branch.id, branch.name, branch.is_open AS "isOpen"`,
+      [branchId, user.id, isOpen],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant branch not found');
+    return { data: rows[0] };
+  }
+
   async merchantBranches(user: AuthenticatedAccount) {
     return { data: await this.db.query(
       `SELECT branch.id, branch.name
