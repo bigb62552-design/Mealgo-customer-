@@ -81,7 +81,7 @@ test('creates a customer order using database meal prices inside one transaction
       deliveryAddress: { recipientName: 'Test', recipientPhone: '+255700000000', addressText: 'Morogoro' },
     });
     assert.equal(result.data.order.status, 'pending_confirmation');
-    assert.match(result.data.deliveryPin, /^\\d{6}$/);
+    assert.match(result.data.deliveryPin, /^\d{6}$/);
     assert.equal(result.data.items[0].lineTotalTzs, '16000');
     const insert = calls.find((call) => call.sql.includes('INSERT INTO orders'));
     assert.equal(insert.params[5], '16000');
