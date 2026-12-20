@@ -62,8 +62,8 @@ Run each from its own directory:
 - [ ] Deploy API/PostgreSQL with backups, TLS, monitoring and restricted network access.
 - [ ] Configure production secrets and Africa's Talking; test OTP delivery and abuse limits.
 - [ ] Finish Customer authentication, real checkout, payment provider and refund reconciliation.
-- [ ] Replace Merchant demo data with authenticated API calls; persist menu and packaging changes.
-- [ ] Replace Rider demo data with authenticated API calls, device location permissions/background tracking and proof of delivery.
+- [ ] Finish Merchant menu CRUD and packaging API workflows; current order operations use authenticated API calls.
+- [ ] Finish Rider device location permissions/background tracking and delivery PIN proof; current availability and order lifecycle actions use authenticated API calls.
 - [ ] Connect Admin screens to protected endpoints and audit-safe workflows.
 - [ ] Add push notifications, customer support/chat and operational alerting.
 - [ ] Run staging end-to-end tests and test on physical Android devices.
