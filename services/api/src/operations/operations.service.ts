@@ -174,6 +174,27 @@ export class OperationsService {
     ) };
   }
 
+  async adminPendingVerifications() {
+    const [merchants, riders] = await Promise.all([
+      this.db.query(
+        `SELECT m.id, m.display_name AS "displayName", a.phone_e164 AS phone,
+                m.verification_status AS "verificationStatus", m.created_at AS "createdAt"
+         FROM merchants m JOIN accounts a ON a.id = m.owner_account_id
+         WHERE m.verification_status = 'pending'
+         ORDER BY m.created_at ASC LIMIT 100`,
+      ),
+      this.db.query(
+        `SELECT rp.account_id AS id, a.full_name AS "fullName", a.phone_e164 AS phone,
+                rp.transport_type AS "transportType", rp.vehicle_registration AS "vehicleRegistration",
+                rp.verification_status AS "verificationStatus", rp.created_at AS "createdAt"
+         FROM rider_profiles rp JOIN accounts a ON a.id = rp.account_id
+         WHERE rp.verification_status = 'pending'
+         ORDER BY rp.created_at ASC LIMIT 100`,
+      ),
+    ]);
+    return { data: { merchants, riders } };
+  }
+
   async adminReviewMerchant(merchantId: string, decision: string) {
     if (!['approved', 'rejected', 'pending'].includes(decision)) throw new BadRequestException('Invalid verification status');
     const rows = await this.db.query(
