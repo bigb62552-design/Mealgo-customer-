@@ -49,6 +49,7 @@ Migration 006 enforces these server-side transitions:
 Every status update automatically inserts a row into `order_status_history`. The API must set the transaction-local PostgreSQL setting `mealgo.actor_id` to the authenticated account UUID before the update so the actor is recorded. The database trigger is a guardrail, not a substitute for API role/ownership authorization.
 
 ## Merchant operations
+- GET /merchant/me/branches — list branches owned by the authenticated merchant.
 - GET /merchant/me/meals — list meals belonging to the authenticated merchant.
 - POST /merchant/me/meals — create a meal under an owned branch; server verifies branch ownership and validates price/name.
 - PATCH /merchant/me/meals/{mealId} — update meal details, price or category within an owned branch.
