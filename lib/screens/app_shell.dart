@@ -6,9 +6,10 @@ import 'profile_screen.dart';
 import 'search_screen.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.cartStore, required this.accessToken});
+  const AppShell({super.key, required this.cartStore, required this.accessToken, required this.onSignOut});
   final CartStore cartStore;
   final String accessToken;
+  final VoidCallback onSignOut;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -23,7 +24,7 @@ class _AppShellState extends State<AppShell> {
       HomeScreen(cartStore: widget.cartStore, onSearch: () => setState(() => index = 1)),
       SearchScreen(cartStore: widget.cartStore),
       CartScreen(cartStore: widget.cartStore, accessToken: widget.accessToken),
-      ProfileScreen(cartStore: widget.cartStore),
+      ProfileScreen(cartStore: widget.cartStore, accessToken: widget.accessToken, onSignOut: widget.onSignOut),
     ];
     return AnimatedBuilder(
       animation: widget.cartStore,
