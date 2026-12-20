@@ -23,7 +23,7 @@ class _ApprovalsState extends State<_Approvals>{
  Widget item(Map<String,dynamic> row,String type){
   final id=row['id']?.toString()??'';
   final name=(row['displayName']??row['fullName']??'Unnamed').toString();
-  return Card(child:ListTile(title:Text(name),subtitle:Text('${row['phone']??'No phone'} • ${type=='rider'?(row['transportType']??'Rider'):'Merchant'}'),isThreeLine:true,trailing:Wrap(mainAxisSize:MainAxisSize.min,children:[IconButton(tooltip:'Reject',onPressed:()=>decide(type,id,'rejected'),icon:const Icon(Icons.close,color:Colors.red)),IconButton(tooltip:'Approve',onPressed:()=>decide(type,id,'approved'),icon:const Icon(Icons.check_circle,color:Colors.green))])));
+  return Card(child:ListTile(title:Text(name),subtitle:Text('${row['phone']??'No phone'} • ${type=='rider'?(row['transportType']??'Rider'):'Merchant'}'),isThreeLine:true,trailing:Wrap(children:[IconButton(tooltip:'Reject',onPressed:()=>decide(type,id,'rejected'),icon:const Icon(Icons.close,color:Colors.red)),IconButton(tooltip:'Approve',onPressed:()=>decide(type,id,'approved'),icon:const Icon(Icons.check_circle,color:Colors.green))])));
  }
  @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){
   if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
