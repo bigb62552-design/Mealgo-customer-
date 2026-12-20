@@ -407,17 +407,25 @@ export class OperationsService {
     if (!['reviewing', 'approved', 'fulfilled', 'rejected'].includes(status)) {
       throw new BadRequestException('Unsupported packaging request status');
     }
-    const rows = await this.db.query(
-      `UPDATE merchant_packaging_requests
-       SET status = $2, reviewed_by = CASE WHEN $2 IN ('approved','rejected') THEN $3::uuid ELSE reviewed_by END,
-           reviewed_at = CASE WHEN $2 IN ('approved','rejected') THEN now() ELSE reviewed_at END,
-           updated_at = now()
-       WHERE id = $1::uuid AND status NOT IN ('fulfilled','rejected','cancelled')
-       RETURNING id, status, updated_at AS "updatedAt"`,
-      [requestId, status, adminId],
-    );
-    if (!rows[0]) throw new NotFoundException('Open packaging request not found');
-    return { data: rows[0] };
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [adminId]);
+      const result = await client.query(
+        `UPDATE merchant_packaging_requests
+         SET status = $2, reviewed_by = CASE WHEN $2 IN ('approved','rejected') THEN $3::uuid ELSE reviewed_by END,
+             reviewed_at = CASE WHEN $2 IN ('approved','rejected') THEN now() ELSE reviewed_at END,
+             updated_at = now()
+         WHERE id = $1::uuid AND status NOT IN ('fulfilled','rejected','cancelled')
+         RETURNING id, status, updated_at AS "updatedAt"`,
+        [requestId, status, adminId],
+      );
+      if (!result.rows[0]) throw new NotFoundException('Open packaging request not found');
+      await client.query(
+        `INSERT INTO admin_audit_logs (actor_account_id, action, entity_type, entity_id, metadata)
+         VALUES ($1, 'packaging_request.status_changed', 'merchant_packaging_request', $2, $3::jsonb)`,
+        [adminId, requestId, JSON.stringify({ status })],
+      );
+      return { data: result.rows[0] };
+    });
   }
 
   async riderDeliveryHistory(user: AuthenticatedAccount) {
@@ -498,28 +506,56 @@ export class OperationsService {
     return { data: { merchants, riders } };
   }
 
-  async adminReviewMerchant(merchantId: string, decision: string) {
+  async adminReviewMerchant(adminId: string, merchantId: string, decision: string) {
     if (!['approved', 'rejected', 'pending'].includes(decision)) throw new BadRequestException('Invalid verification status');
-    const rows = await this.db.query(
-      `UPDATE merchants SET verification_status = $2
-       WHERE id = $1::uuid RETURNING id, display_name AS "displayName", verification_status AS "verificationStatus"`,
-      [merchantId, decision],
-    );
-    if (!rows[0]) throw new NotFoundException('Merchant not found');
-    return { data: rows[0] };
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [adminId]);
+      const result = await client.query(
+        `UPDATE merchants SET verification_status = $2
+         WHERE id = $1::uuid RETURNING id, display_name AS "displayName", verification_status AS "verificationStatus"`,
+        [merchantId, decision],
+      );
+      if (!result.rows[0]) throw new NotFoundException('Merchant not found');
+      await client.query(
+        `INSERT INTO admin_audit_logs (actor_account_id, action, entity_type, entity_id, metadata)
+         VALUES ($1, 'merchant.verification_changed', 'merchant', $2, $3::jsonb)`,
+        [adminId, merchantId, JSON.stringify({ decision })],
+      );
+      return { data: result.rows[0] };
+    });
   }
 
-  async adminReviewRider(riderId: string, decision: string) {
+  async adminReviewRider(adminId: string, riderId: string, decision: string) {
     if (!['approved', 'rejected', 'pending'].includes(decision)) throw new BadRequestException('Invalid verification status');
-    const rows = await this.db.query(
-      `UPDATE rider_profiles SET verification_status = $2, is_available = CASE WHEN $2 = 'approved' THEN is_available ELSE false END
-       WHERE account_id = $1::uuid RETURNING account_id AS "riderId", verification_status AS "verificationStatus"`,
-      [riderId, decision],
-    );
-    if (!rows[0]) throw new NotFoundException('Rider profile not found');
-    return { data: rows[0] };
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [adminId]);
+      const result = await client.query(
+        `UPDATE rider_profiles SET verification_status = $2, is_available = CASE WHEN $2 = 'approved' THEN is_available ELSE false END
+         WHERE account_id = $1::uuid RETURNING account_id AS "riderId", verification_status AS "verificationStatus"`,
+        [riderId, decision],
+      );
+      if (!result.rows[0]) throw new NotFoundException('Rider profile not found');
+      await client.query(
+        `INSERT INTO admin_audit_logs (actor_account_id, action, entity_type, entity_id, metadata)
+         VALUES ($1, 'rider.verification_changed', 'rider', $2, $3::jsonb)`,
+        [adminId, riderId, JSON.stringify({ decision })],
+      );
+      return { data: result.rows[0] };
+    });
   }
 
+  async adminAuditLogs(limit = 50) {
+    const safeLimit = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
+    return { data: await this.db.query(
+      `SELECT log.id, log.action, log.entity_type AS "entityType",
+              log.entity_id AS "entityId", log.metadata, log.created_at AS "createdAt",
+              actor.full_name AS "actorName", actor.phone_e164 AS "actorPhone"
+       FROM admin_audit_logs log
+       LEFT JOIN accounts actor ON actor.id = log.actor_account_id
+       ORDER BY log.created_at DESC, log.id DESC LIMIT $1`,
+      [safeLimit],
+    ) };
+  }
 
   async riderLocationUpdate(user: AuthenticatedAccount, input: { orderId: string; latitude: number; longitude: number; accuracyMeters?: number }) {
     const rows = await this.db.query(
