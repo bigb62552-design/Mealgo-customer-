@@ -165,6 +165,55 @@ export class OperationsService {
     return { data: rows[0] };
   }
 
+
+  async merchantPackagingRequests(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT request.id, request.status, request.paper_bags_qty AS "paperBagsQty",
+              request.meal_boxes_qty AS "mealBoxesQty", request.drink_cups_qty AS "drinkCupsQty",
+              request.merchant_note AS "merchantNote", request.created_at AS "createdAt",
+              request.updated_at AS "updatedAt", branch.name AS "branchName"
+       FROM merchant_packaging_requests request
+       JOIN merchants merchant ON merchant.id = request.merchant_id
+       LEFT JOIN merchant_branches branch ON branch.id = request.branch_id
+       WHERE merchant.owner_account_id = $1
+       ORDER BY request.created_at DESC LIMIT 100`,
+      [user.id],
+    ) };
+  }
+
+  async createMerchantPackagingRequest(user: AuthenticatedAccount, input: {
+    branchId?: string | null; paperBagsQty: number; mealBoxesQty: number;
+    drinkCupsQty: number; merchantNote?: string | null;
+  }) {
+    const quantities = [input.paperBagsQty, input.mealBoxesQty, input.drinkCupsQty];
+    if (quantities.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 10000)) {
+      throw new BadRequestException('Packaging quantities must be whole numbers between 0 and 10000');
+    }
+    if (quantities.every((value) => value === 0)) {
+      throw new BadRequestException('Select at least one packaging type');
+    }
+    if (input.branchId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.branchId)) {
+      throw new BadRequestException('Invalid branchId');
+    }
+    const note = input.merchantNote?.trim() || null;
+    if (note && note.length > 1000) throw new BadRequestException('Merchant note cannot exceed 1000 characters');
+    const rows = await this.db.query(
+      `INSERT INTO merchant_packaging_requests
+         (merchant_id, branch_id, requested_by, paper_bags_qty, meal_boxes_qty, drink_cups_qty, merchant_note)
+       SELECT merchant.id, branch.id, $1, $3, $4, $5, $6
+       FROM merchants merchant
+       LEFT JOIN merchant_branches branch
+         ON branch.id = $2::uuid AND branch.merchant_id = merchant.id
+       WHERE merchant.owner_account_id = $1 AND ($2::uuid IS NULL OR branch.id IS NOT NULL)
+       RETURNING id, status, paper_bags_qty AS "paperBagsQty",
+                 meal_boxes_qty AS "mealBoxesQty", drink_cups_qty AS "drinkCupsQty",
+                 merchant_note AS "merchantNote", created_at AS "createdAt"`,
+      [user.id, input.branchId ?? null, ...quantities, note],
+    );
+    if (!rows[0]) throw new NotFoundException('Merchant or selected branch not found');
+    return { data: rows[0] };
+  }
+
   async riderAvailableOrders(user: AuthenticatedAccount) {
     const profile = await this.db.query("SELECT account_id FROM rider_profiles WHERE account_id = $1 AND verification_status = 'approved' AND is_available = true", [user.id]);
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
