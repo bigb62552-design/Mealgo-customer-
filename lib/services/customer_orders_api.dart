@@ -19,6 +19,30 @@ class CustomerOrdersApi {
   final http.Client _client;
   final String _baseUrl;
 
+
+  Future<Map<String, dynamic>> createOrder({
+    required String branchId,
+    required List<Map<String, dynamic>> items,
+    required Map<String, dynamic> deliveryAddress,
+    String? customerNote,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/customers/me/orders');
+    final response = await _client.post(uri, headers: {
+      'Accept': 'application/json', 'Content-Type': 'application/json',
+      'Authorization': 'Bearer $accessToken',
+    }, body: jsonEncode({
+      'branchId': branchId, 'items': items, 'deliveryAddress': deliveryAddress,
+      if (customerNote != null && customerNote.trim().isNotEmpty) 'customerNote': customerNote.trim(),
+    })).timeout(const Duration(seconds: 15));
+    final decoded = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded is Map<String, dynamic> ? decoded['message'] : null;
+      throw CustomerOrdersApiException(response.statusCode, message is String ? message : 'Could not place order');
+    }
+    if (decoded is! Map<String, dynamic>) throw const FormatException('Unexpected create-order response');
+    return decoded;
+  }
+
   Future<CustomerOrderPage> fetchOrders({int page = 1, int limit = 20}) async {
     if (page < 1 || limit < 1 || limit > 50) {
       throw ArgumentError('Page must be positive and limit must be between 1 and 50');
