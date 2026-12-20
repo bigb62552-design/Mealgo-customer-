@@ -288,6 +288,58 @@ export class OperationsService {
     return { data: rows[0] };
   }
 
+
+  async adminPackagingRequests(status?: string) {
+    const allowed = ['submitted', 'reviewing', 'approved', 'fulfilled', 'rejected', 'cancelled'];
+    if (status && !allowed.includes(status)) throw new BadRequestException('Invalid packaging status');
+    return { data: await this.db.query(
+      `SELECT request.id, request.status, request.paper_bags_qty AS "paperBagsQty",
+              request.meal_boxes_qty AS "mealBoxesQty", request.drink_cups_qty AS "drinkCupsQty",
+              request.merchant_note AS "merchantNote", request.created_at AS "createdAt",
+              merchant.display_name AS "merchantName", branch.name AS "branchName"
+       FROM merchant_packaging_requests request
+       JOIN merchants merchant ON merchant.id = request.merchant_id
+       LEFT JOIN merchant_branches branch ON branch.id = request.branch_id
+       WHERE ($1::varchar IS NULL OR request.status = $1)
+       ORDER BY request.created_at ASC LIMIT 200`,
+      [status ?? null],
+    ) };
+  }
+
+  async adminUpdatePackagingRequest(adminId: string, requestId: string, status: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+      throw new NotFoundException('Packaging request not found');
+    }
+    if (!['reviewing', 'approved', 'fulfilled', 'rejected'].includes(status)) {
+      throw new BadRequestException('Unsupported packaging request status');
+    }
+    const rows = await this.db.query(
+      `UPDATE merchant_packaging_requests
+       SET status = $2, reviewed_by = CASE WHEN $2 IN ('approved','rejected') THEN $3::uuid ELSE reviewed_by END,
+           reviewed_at = CASE WHEN $2 IN ('approved','rejected') THEN now() ELSE reviewed_at END,
+           updated_at = now()
+       WHERE id = $1::uuid AND status NOT IN ('fulfilled','rejected','cancelled')
+       RETURNING id, status, updated_at AS "updatedAt"`,
+      [requestId, status, adminId],
+    );
+    if (!rows[0]) throw new NotFoundException('Open packaging request not found');
+    return { data: rows[0] };
+  }
+
+  async riderDeliveryHistory(user: AuthenticatedAccount) {
+    return { data: await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status,
+              o.total_tzs AS "orderTotalTzs", o.updated_at AS "completedAt",
+              merchant.display_name AS "merchantName", branch.name AS "branchName"
+       FROM orders o
+       JOIN merchant_branches branch ON branch.id = o.branch_id
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       WHERE o.rider_id = $1 AND o.status = 'delivered'
+       ORDER BY o.updated_at DESC LIMIT 100`,
+      [user.id],
+    ) };
+  }
+
   async adminOverview() {
     const rows = await this.db.query(
       `SELECT
