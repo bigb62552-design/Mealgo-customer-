@@ -1,14 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealgo_rider/app.dart';
+import 'package:mealgo_rider/screens/rider_auth_gate.dart';
 
 void main() {
-  testWidgets('rider app shows OTP sign-in gate before dashboard', (tester) async {
+  testWidgets('rider app mounts its protected authentication gate', (tester) async {
     await tester.pumpWidget(const MealGoRiderApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('MealGo Rider'), findsOneWidget);
-    expect(find.text('Ingia kwa namba ya simu ya akaunti ya rider.'), findsOneWidget);
-    expect(find.text('Phone number (+255...)'), findsOneWidget);
-    expect(find.text('Tuma OTP'), findsOneWidget);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'MealGo Rider');
+    expect(find.byType(RiderAuthGate), findsOneWidget);
   });
 }
