@@ -13,6 +13,8 @@ export class MerchantOperationsController {
     if (req.user.role !== 'merchant') throw new ForbiddenException('Merchant account required');
     return req.user;
   }
+  @Get('branches')
+  branches(@Req() req: RequestWithUser) { return this.ops.merchantBranches(this.check(req)); }
   @Get('meals')
   meals(@Req() req: RequestWithUser) { return this.ops.merchantMeals(this.check(req)); }
   @Post('meals')
