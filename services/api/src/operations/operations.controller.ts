@@ -128,6 +128,11 @@ export class AdminOperationsController {
     const admin = this.check(req);
     return this.ops.adminUpdatePackagingRequest(admin.id, id, status);
   }
+  @Get('audit-logs')
+  auditLogs(@Req() req: RequestWithUser, @Query('limit') limit?: string) {
+    this.check(req);
+    return this.ops.adminAuditLogs(limit === undefined ? 50 : Number(limit));
+  }
   @Get('finance/summary')
   financeSummary(@Req() req: RequestWithUser) {
     this.check(req);
@@ -144,10 +149,10 @@ export class AdminOperationsController {
   }
   @Patch('merchants/:merchantId/verification')
   reviewMerchant(@Req() req: RequestWithUser, @Param('merchantId') id: string, @Body('status') status: string) {
-    this.check(req); return this.ops.adminReviewMerchant(id, status);
+    this.check(req); return this.ops.adminReviewMerchant(this.check(req).id, id, status);
   }
   @Patch('riders/:riderId/verification')
   reviewRider(@Req() req: RequestWithUser, @Param('riderId') id: string, @Body('status') status: string) {
-    this.check(req); return this.ops.adminReviewRider(id, status);
+    return this.ops.adminReviewRider(this.check(req).id, id, status);
   }
 }

@@ -139,3 +139,8 @@ This document is a proposed contract, not a live API. Provider-specific payment 
 
 ### Rider profile
 - `GET /rider/me/profile` — authenticated rider name, phone, transport, vehicle registration, verification status and availability.
+
+
+### Admin audit history
+- `GET /admin/me/audit-logs?limit=50` — returns recent administrative actions, actor, entity, metadata and timestamp (limit is bounded to 100).
+- Merchant/rider verification decisions and packaging request status changes are written to `admin_audit_logs` in the same database transaction as the operation.

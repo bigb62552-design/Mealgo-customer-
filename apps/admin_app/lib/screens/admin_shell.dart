@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/admin_api.dart';
 import 'admin_auth_gate.dart';
 class AdminShell extends StatefulWidget{const AdminShell({super.key});@override State<AdminShell> createState()=>_AdminShellState();}
-class _AdminShellState extends State<AdminShell>{int index=0;static const titles=['Overview','Orders','Approvals','Packaging','Finance','Settings'];final icons=[Icons.dashboard_outlined,Icons.receipt_long,Icons.verified_user_outlined,Icons.inventory_2_outlined,Icons.payments_outlined,Icons.settings_outlined];
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('MealGo Admin · ${titles[index]}'),actions:[IconButton(tooltip:'Sign out',onPressed:()async{await AdminApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const AdminAuthGate()),(_)=>false);},icon:const Icon(Icons.logout))]),body:IndexedStack(index:index,children:const [_Overview(),_Orders(),_Approvals(),_PackagingOps(),_Finance(),_Settings()]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v),destinations:List.generate(titles.length,(i)=>NavigationDestination(icon:Icon(icons[i]),label:titles[i]))));}
+class _AdminShellState extends State<AdminShell>{int index=0;static const titles=['Overview','Orders','Approvals','Packaging','Finance','Audit log','Settings'];final icons=[Icons.dashboard_outlined,Icons.receipt_long,Icons.verified_user_outlined,Icons.inventory_2_outlined,Icons.payments_outlined,Icons.history,Icons.settings_outlined];
+@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('MealGo Admin · ${titles[index]}'),actions:[IconButton(tooltip:'Sign out',onPressed:()async{await AdminApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const AdminAuthGate()),(_)=>false);},icon:const Icon(Icons.logout))]),body:IndexedStack(index:index,children:const [_Overview(),_Orders(),_Approvals(),_PackagingOps(),_Finance(),_AuditLogs(),_Settings()]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v),destinations:List.generate(titles.length,(i)=>NavigationDestination(icon:Icon(icons[i]),label:titles[i]))));}
 class _Overview extends StatefulWidget{const _Overview();@override State<_Overview> createState()=>_OverviewState();}
 class _OverviewState extends State<_Overview>{late Future<Map<String,dynamic>> future;@override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/overview');}
 @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return _Error(s.error.toString(),()=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')));final d=(s.data?['data'] as Map<String,dynamic>?)??{};return RefreshIndicator(onRefresh:()async=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')),child:ListView(padding:const EdgeInsets.all(18),children:[const Text('Live platform overview',style:TextStyle(fontSize:25,fontWeight:FontWeight.bold)),const SizedBox(height:16),Wrap(spacing:10,runSpacing:10,children:[_Metric('Customers','${d['customers']??0}'),_Metric('Merchants','${d['merchants']??0}'),_Metric('Riders','${d['riders']??0}'),_Metric('Active orders','${d['activeOrders']??0}'),_Metric('Orders last 24h','${d['ordersLast24Hours']??0}'),_Metric('Delivered today','TSh ${d['deliveredValueToday']??0}')]) ]));});}
@@ -102,6 +102,28 @@ class _FinanceState extends State<_Finance>{
    ]),
    const SizedBox(height:18),
    const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Payment collection, merchant settlements, rider payouts, platform commission and refunds remain disabled until a payment provider and double-entry ledger are connected.'))),
+  ]));
+ });
+}
+class _AuditLogs extends StatefulWidget{const _AuditLogs();@override State<_AuditLogs> createState()=>_AuditLogsState();}
+class _AuditLogsState extends State<_AuditLogs>{
+ late Future<Map<String,dynamic>> future;
+ @override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/audit-logs');}
+ Future<void> reload()async{setState(()=>future=AdminApi.instance.get('/admin/me/audit-logs'));}
+ @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+  if(s.hasError)return _Error(s.error.toString(),reload);
+  final rows=((s.data?['data'] as List?)??[]).cast<Map<String,dynamic>>();
+  return RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.all(16),children:[
+   const Text('Admin audit history',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+   const Text('Administrative approvals and packaging decisions are recorded with actor, target and time.'),
+   if(rows.isEmpty)const ListTile(title:Text('No audit events recorded yet.')),
+   ...rows.map((r)=>Card(child:ListTile(
+    leading:const Icon(Icons.history),
+    title:Text(r['action']?.toString()??'Admin action',style:const TextStyle(fontWeight:FontWeight.bold)),
+    subtitle:Text('${r['entityType']??''} • ${r['entityId']??''}\\nBy: ${r['actorName']??r['actorPhone']??'Admin'}\\n${r['createdAt']??''}'),
+    isThreeLine:true,
+   ))),
   ]));
  });
 }

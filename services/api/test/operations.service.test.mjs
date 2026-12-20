@@ -234,3 +234,13 @@ test('rider profile returns only the authenticated rider profile', async () => {
   assert.deepEqual(calls[0].params,['rider-1']);
   assert.match(calls[0].sql,/account.id = \$1 AND account.role = 'rider'/);
 });
+
+
+test('admin audit log list uses a bounded limit and newest-first ordering', async () => {
+  const calls=[];
+  const service=new OperationsService({async query(sql,params=[]){calls.push({sql,params});return [{id:1,action:'merchant.verification_changed'}];}});
+  const result=await service.adminAuditLogs(500);
+  assert.equal(result.data[0].action,'merchant.verification_changed');
+  assert.deepEqual(calls[0].params,[100]);
+  assert.match(calls[0].sql,/ORDER BY log.created_at DESC/);
+});
