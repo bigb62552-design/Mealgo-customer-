@@ -1,72 +1,106 @@
 # MealGo Platform
 
-MealGo is a multi-app food-delivery platform foundation: Customer, Merchant, Rider and Admin Flutter apps, a NestJS API, and PostgreSQL.
+MealGo is a multi-app food-delivery platform foundation with four Flutter apps, a NestJS API and PostgreSQL.
 
-## Applications
-- Customer: root Flutter project. Home/Search catalogue can call the API; several other destinations remain previews.
-- Merchant: apps/merchant_app. OTP sign-in for merchant-role accounts, secure token storage, live order list and server-backed accept/reject/prepare/ready actions. Authenticated menu API now supports listing, creating, editing and toggling meal availability for the merchant's own branches; the Merchant Flutter dashboard now includes a server-backed Menu tab with item listing, price/description editing and availability toggles; item creation still needs branch-selection UI. Packaging requests are connected to the API; admin packaging review/fulfilment operations are available.
-- Rider: apps/rider_app. OTP sign-in for rider-role accounts, secure token storage, server-backed availability, available/assigned order lists, claim, pickup and delivery actions. Assigned/available deliveries are connected to the API; completed delivery history is connected. Rider earnings and payouts are not wired.
-- Admin: apps/admin_app. OTP sign-in for admin-role accounts, secure token storage, live platform overview, live order list and pending merchant/rider verification queue with approve/reject actions. Packaging request review/approval/fulfilment is connected. Finance, refunds and settings are not yet connected.
+## Current application status
 
-## Backend capabilities
-The NestJS API in services/api includes health and catalogue endpoints, OTP authentication foundation, access-token validation and role guards, customer profile/address and order endpoints, merchant/rider operations, customer tracking, admin overview/order/verification endpoints, and PostgreSQL order lifecycle safeguards.
+### Customer app — root Flutter project
+- OTP sign-up/sign-in with secure token storage.
+- Live restaurant and meal catalogue when the API is reachable; clearly labelled sample fallback when it is not.
+- Cart and checkout for live meals from one restaurant branch.
+- Server-side meal pricing and order creation.
+- Order history and order detail screens.
+- Customer profile and saved address management.
+- Delivery tracking using rider GPS updates, refreshed while the tracking screen is open.
+- A one-time six-digit delivery PIN is shown after order placement for the rider handoff.
+- Wallet, mobile-money payments, reviews, chat, scheduled/group ordering and many other destinations remain previews or unconnected.
 
-Merchant, Rider and Admin apps now consume selected protected operations endpoints. API presence does not mean every app workflow is complete. Payment collection/refunds, push notifications, live chat, device GPS/background tracking, production maps/dispatch and production deployment are not implemented. SMS requires valid Africa's Talking credentials. Real flows require configured secrets, migrated database, reachable API and authenticated role accounts.
+### Merchant app — `apps/merchant_app`
+- OTP sign-in for merchant-role accounts and secure token storage.
+- Live order inbox and server-backed accept/reject/prepare/ready actions.
+- Menu listing, branch-aware meal creation, editing, price changes and availability controls.
+- Business profile name/description editing.
+- Branch open/close controls.
+- MealGo packaging requests and request history.
+- Staff permissions, detailed opening-hour schedules and payout settlement are not connected.
 
-## Customer prototype
-- Coral accent #FF6B4A; warm cream #FFF9F4.
-- 30 customer destinations are represented; several are previews rather than complete production workflows.
-- Cart calculations and selected interactions are local. Checkout and wallet previews do not charge money.
+### Rider app — `apps/rider_app`
+- OTP sign-in and secure token storage.
+- Live rider profile, verification and vehicle information.
+- Online/offline availability restored from the server.
+- Available and assigned delivery lists; claim, pickup and delivery actions.
+- Foreground GPS sharing for active assigned deliveries while the Deliveries screen is open.
+- Customer delivery PIN is required before the API marks an order delivered.
+- Completed delivery history.
+- Background GPS, earnings ledger and payouts are not connected. Android/iOS location permission entries must be added when native platform folders are generated.
 
-## Prerequisites
-Docker Engine/Desktop with Compose, compatible Flutter SDK, and a Node.js version supported by services/api/package.json.
+### Admin app — `apps/admin_app`
+- OTP sign-in for admin-role accounts.
+- Live platform overview and order list.
+- Pending merchant/rider verification queue with approve/reject.
+- MealGo packaging request review, approval, rejection and fulfilment.
+- Finance visibility for delivered gross order value and delivery-fee totals. These are GMV/operational figures, not platform revenue.
+- Refunds, payout/settlement ledger, staff/role management and audit-log browsing are not connected.
+
+## Backend and database
+The NestJS API includes:
+- OTP challenge flow, role-specific JWT claims and role guards.
+- Customer profile, address book, catalogue, order creation, order history and tracking endpoints.
+- Merchant profile, branch availability, menu CRUD, order lifecycle and packaging request endpoints.
+- Rider profile, availability, order claim/pickup/delivery, foreground location and delivery PIN verification.
+- Admin overview, order, verification, packaging operations and finance summary endpoints.
+- PostgreSQL migrations and order lifecycle safeguards.
+
+The API has test coverage and GitHub Actions CI. A green CI run verifies code checks; it does not prove a production deployment or real-world provider/device integration.
 
 ## Local backend setup
-1. Copy .env.example to .env.
-2. Replace all secret placeholders with long random values. Never commit .env.
-3. Start services: docker compose up --build -d
-4. Apply migrations once to a fresh database: bash scripts/apply-migrations.sh
-5. Optional fictional development data: docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql
-6. Verify http://localhost:3000/api/v1/health.
+1. Copy `.env.example` to `.env`.
+2. Replace secret placeholders with long random values. Never commit `.env`.
+3. Start services: `docker compose up --build -d`.
+4. Apply migrations once to a fresh database: `bash scripts/apply-migrations.sh`.
+5. Optional fictional development data: `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mealgo -d mealgo < database/seeds/001_demo_catalog.sql`.
+6. Verify `http://localhost:3000/api/v1/health`.
 
-The migration runner applies all checked-in SQL migrations in numeric order (currently 001–008). Migrations are not automatically applied by Docker Compose and must not be re-run on an already migrated database. Back up any persistent database before schema changes. Never load demo seed records into production.
+The migration runner applies checked-in SQL migrations in numeric order (currently 001–009). Migrations are not automatically applied by Docker Compose and must not be re-run on an already migrated database. Back up persistent databases before schema changes. Never load demo seed records into production.
 
-## Customer Flutter app
-From repository root:
-- flutter pub get
-- flutter analyze
-- flutter test
-- flutter run
+## Flutter apps
 
-Configure the API with --dart-define=MEALGO_API_BASE_URL=...:
-- Android emulator: http://10.0.2.2:3000/api/v1
-- Physical Android phone: use the computer's reachable LAN IP, e.g. http://192.168.1.10:3000/api/v1, with both devices on the same network and port 3000 reachable.
-- Production: use a deployed HTTPS URL. No production API host is configured here.
+Run Customer from repository root:
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
 
-## Separate Flutter apps
-Run each from its own directory:
-- cd apps/merchant_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
-- cd apps/rider_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
-- cd apps/admin_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+Run each separate app from its directory:
+```sh
+cd apps/merchant_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+cd apps/rider_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+cd apps/admin_app && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+```
+
+Set the API base URL with `--dart-define=MEALGO_API_BASE_URL=...`:
+- Android emulator: `http://10.0.2.2:3000/api/v1`.
+- Physical Android phone on the same LAN as the API host: use the host's reachable LAN IP and ensure port 3000 is reachable.
+- Production: use a deployed HTTPS API URL. No production host is configured in this repository.
+
+## Remaining release blockers (finite MVP list)
+1. Deploy API and PostgreSQL to a production/staging host with TLS, backups, monitoring and restricted database access.
+2. Configure production secrets and SMS delivery (Africa's Talking or the selected provider); test OTP on real Tanzanian phone numbers.
+3. Connect and test a payment provider, transaction ledger, merchant settlements, rider payouts and refunds. Cash-on-delivery is the only checkout method currently wired.
+4. Generate/check in Android/iOS platform scaffolds for each Flutter app, add location permission declarations, and test on physical devices. Rider GPS currently runs in the foreground only.
+5. Add push notifications and operational alerting for new orders, status changes and rider assignments.
+6. Complete admin audit-log/settings workflows and merchant staff/opening-hours management if required for the launch scope.
+7. Run end-to-end staging tests across Customer → Merchant → Rider → Admin, then produce signed release APK/AAB builds.
+
+Do not treat the project as production-ready until these blockers are completed and a staging order has passed end to end.
 
 ## Architecture references
-- docs/architecture.md
-- docs/api-contract.md
-- database/schema.sql
-- services/api/README.md
-- docs/platform-implementation-roadmap.md
-- services/api/src/auth/README.md
-- services/api/src/catalog/README.md
-
-## Production readiness checklist
-- [ ] Deploy API/PostgreSQL with backups, TLS, monitoring and restricted network access.
-- [ ] Configure production secrets and Africa's Talking; test OTP delivery and abuse limits.
-- [ ] Finish Customer authentication, real checkout, payment provider and refund reconciliation.
-- [ ] Add merchant branch selection and menu-item creation UI; complete packaging workflows. Current menu listing/editing/availability and order operations use authenticated API calls.
-- [ ] Finish Rider device location permissions/background tracking and delivery PIN proof; current availability and order lifecycle actions use authenticated API calls.
-- [ ] Connect Admin screens to protected endpoints and audit-safe workflows.
-- [ ] Add push notifications, customer support/chat and operational alerting.
-- [ ] Run staging end-to-end tests and test on physical Android devices.
-- [ ] Build, sign and distribute release APK/AAB after staging acceptance.
-
-GitHub Actions CI is a build/test gate. A green run does not prove production deployment, provider credentials, real-device GPS, payment processing or end-to-end business operations.
+- `docs/architecture.md`
+- `docs/api-contract.md`
+- `database/schema.sql`
+- `services/api/README.md`
+- `docs/platform-implementation-roadmap.md`
+- `services/api/src/auth/README.md`
+- `services/api/src/catalog/README.md`
