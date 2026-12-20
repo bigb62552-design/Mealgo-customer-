@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../services/admin_api.dart';
 import 'admin_auth_gate.dart';
 class AdminShell extends StatefulWidget{const AdminShell({super.key});@override State<AdminShell> createState()=>_AdminShellState();}
-class _AdminShellState extends State<AdminShell>{int index=0;static const titles=['Overview','Orders','Approvals','Finance','Settings'];final icons=[Icons.dashboard_outlined,Icons.receipt_long,Icons.verified_user_outlined,Icons.payments_outlined,Icons.settings_outlined];
-@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('MealGo Admin · ${titles[index]}'),actions:[IconButton(tooltip:'Sign out',onPressed:()async{await AdminApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const AdminAuthGate()),(_)=>false);},icon:const Icon(Icons.logout))]),body:IndexedStack(index:index,children:const [_Overview(),_Orders(),_Approvals(),_Finance(),_Settings()]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v),destinations:List.generate(titles.length,(i)=>NavigationDestination(icon:Icon(icons[i]),label:titles[i]))));}
+class _AdminShellState extends State<AdminShell>{int index=0;static const titles=['Overview','Orders','Approvals','Packaging','Finance','Settings'];final icons=[Icons.dashboard_outlined,Icons.receipt_long,Icons.verified_user_outlined,Icons.inventory_2_outlined,Icons.payments_outlined,Icons.settings_outlined];
+@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text('MealGo Admin · ${titles[index]}'),actions:[IconButton(tooltip:'Sign out',onPressed:()async{await AdminApi.instance.signOut();if(mounted)Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder:(_)=>const AdminAuthGate()),(_)=>false);},icon:const Icon(Icons.logout))]),body:IndexedStack(index:index,children:const [_Overview(),_Orders(),_Approvals(),_PackagingOps(),_Finance(),_Settings()]),bottomNavigationBar:NavigationBar(selectedIndex:index,onDestinationSelected:(v)=>setState(()=>index=v),destinations:List.generate(titles.length,(i)=>NavigationDestination(icon:Icon(icons[i]),label:titles[i]))));}
 class _Overview extends StatefulWidget{const _Overview();@override State<_Overview> createState()=>_OverviewState();}
 class _OverviewState extends State<_Overview>{late Future<Map<String,dynamic>> future;@override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/overview');}
 @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());if(s.hasError)return _Error(s.error.toString(),()=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')));final d=(s.data?['data'] as Map<String,dynamic>?)??{};return RefreshIndicator(onRefresh:()async=>setState(()=>future=AdminApi.instance.get('/admin/me/overview')),child:ListView(padding:const EdgeInsets.all(18),children:[const Text('Live platform overview',style:TextStyle(fontSize:25,fontWeight:FontWeight.bold)),const SizedBox(height:16),Wrap(spacing:10,runSpacing:10,children:[_Metric('Customers','${d['customers']??0}'),_Metric('Merchants','${d['merchants']??0}'),_Metric('Riders','${d['riders']??0}'),_Metric('Active orders','${d['activeOrders']??0}'),_Metric('Orders last 24h','${d['ordersLast24Hours']??0}'),_Metric('Delivered today','TSh ${d['deliveredValueToday']??0}')]) ]));});}
@@ -39,6 +39,42 @@ class _ApprovalsState extends State<_Approvals>{
    const Text('Pending rider applications',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
    if(riders.isEmpty)const ListTile(title:Text('No pending riders')),
    ...riders.map((r)=>item(r,'rider')),
+  ]));
+ });
+}
+
+class _PackagingOps extends StatefulWidget{const _PackagingOps();@override State<_PackagingOps> createState()=>_PackagingOpsState();}
+class _PackagingOpsState extends State<_PackagingOps>{
+ late Future<Map<String,dynamic>> future;
+ @override void initState(){super.initState();future=AdminApi.instance.get('/admin/me/packaging-requests');}
+ Future<void> reload()async{setState(()=>future=AdminApi.instance.get('/admin/me/packaging-requests'));}
+ Future<void> update(String id,String status)async{
+  try{await AdminApi.instance.patch('/admin/me/packaging-requests/$id',{'status':status});if(mounted){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Packaging request $status')));await reload();}}
+  catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
+ }
+ @override Widget build(BuildContext context)=>FutureBuilder<Map<String,dynamic>>(future:future,builder:(context,s){
+  if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+  if(s.hasError)return _Error(s.error.toString(),reload);
+  final rows=((s.data?['data'] as List?)??[]).cast<Map<String,dynamic>>();
+  return RefreshIndicator(onRefresh:reload,child:ListView(padding:const EdgeInsets.all(16),children:[
+   const Text('MealGo packaging operations',style:TextStyle(fontSize:22,fontWeight:FontWeight.bold)),
+   if(rows.isEmpty)const ListTile(title:Text('No packaging requests')),
+   ...rows.map((r){final id=r['id']?.toString()??'';final status=r['status']?.toString()??'submitted';
+    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text(r['merchantName']?.toString()??'Merchant',style:const TextStyle(fontWeight:FontWeight.bold,fontSize:16)),
+     Text('${r['branchName']??'All branches'} • $status'),
+     Text('Bags: ${r['paperBagsQty']??0} • Boxes: ${r['mealBoxesQty']??0} • Cups: ${r['drinkCupsQty']??0}'),
+     if((r['merchantNote']??'').toString().isNotEmpty)Text('Note: ${r['merchantNote']}'),
+     Wrap(spacing:8,children:[
+      if(status=='submitted')OutlinedButton(onPressed:()=>update(id,'reviewing'),child:const Text('Review')),
+      if(status=='submitted'||status=='reviewing')...[
+       FilledButton(onPressed:()=>update(id,'approved'),child:const Text('Approve')),
+       TextButton(onPressed:()=>update(id,'rejected'),child:const Text('Reject')),
+      ],
+      if(status=='approved')FilledButton(onPressed:()=>update(id,'fulfilled'),child:const Text('Mark fulfilled')),
+     ]),
+    ])));
+   }),
   ]));
  });
 }

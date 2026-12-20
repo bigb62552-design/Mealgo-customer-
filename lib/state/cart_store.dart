@@ -8,6 +8,8 @@ class CartStore extends ChangeNotifier {
   int quantity(Meal meal) => _items[meal.id] ?? 0;
   int get itemCount => _items.values.fold(0, (sum, value) => sum + value);
   List<Meal> get meals => _items.keys.map((id) => _meals[id]!).toList();
+  Set<String> get branchIds => _meals.values.map((meal) => meal.branchId).whereType<String>().toSet();
+  bool get hasDemoMeals => _meals.values.any((meal) => meal.branchId == null);
   int get total => _items.entries.fold(0, (sum, entry) => sum + _meals[entry.key]!.price * entry.value);
 
   void add(Meal meal) {

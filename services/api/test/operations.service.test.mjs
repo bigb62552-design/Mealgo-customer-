@@ -129,3 +129,21 @@ test('merchant packaging requests reject empty and invalid quantities before dat
     paperBagsQty: -1, mealBoxesQty: 0, drinkCupsQty: 0,
   }), /whole numbers/);
 });
+
+
+test('rider delivery history is scoped to the authenticated rider and delivered orders', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) { calls.push({sql, params}); return [{id:'order-1', status:'delivered'}]; },
+  });
+  const result = await service.riderDeliveryHistory({id:'rider-1', role:'rider'});
+  assert.equal(result.data[0].id, 'order-1');
+  assert.deepEqual(calls[0].params, ['rider-1']);
+  assert.match(calls[0].sql, /o\.rider_id = \$1/);
+  assert.match(calls[0].sql, /o\.status = 'delivered'/);
+});
+
+test('admin packaging request status is validated before update', async () => {
+  const service = new OperationsService({async query(){throw new Error('Database must not be called');}});
+  await assert.rejects(service.adminUpdatePackagingRequest('admin-1', '11111111-1111-4111-8111-111111111111', 'invented'), /Unsupported packaging request status/);
+});

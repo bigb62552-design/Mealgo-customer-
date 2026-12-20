@@ -8,6 +8,7 @@ import { AccessTokenService } from './access-token.service';
 import { RequestOtpDto, VerifyOtpDto } from './auth.dto';
 import { OtpChallengeService } from './otp-challenge.service';
 import { SmsDeliveryService } from './sms-delivery.service';
+import { AuthenticatedAccount } from './jwt-auth.guard';
 
 type AuthRequest = { socket?: { remoteAddress?: string }; ip?: string };
 
@@ -104,7 +105,7 @@ export class AuthController {
     if (!account || account.status !== 'active' || !['customer', 'merchant', 'rider', 'admin'].includes(account.role)) {
       throw new ForbiddenException('This account cannot sign in');
     }
-    const token = this.tokens.issue({ id: account.id, role: 'customer' });
+    const token = this.tokens.issue({ id: account.id, role: account.role as AuthenticatedAccount['role'] });
     return { data: { account: { id: account.id, role: account.role }, ...token } };
   }
 }
