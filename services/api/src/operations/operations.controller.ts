@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, AuthenticatedAccount } from '../auth/jwt-auth.guard';
 import { OperationsService } from './operations.service';
 import { RiderLocationUpdateDto } from './rider-location.dto';
