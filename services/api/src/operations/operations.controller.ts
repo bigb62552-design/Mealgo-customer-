@@ -74,6 +74,8 @@ export class RiderOperationsController {
     return req.user;
   }
 
+  @Get('profile')
+  profile(@Req() req: RequestWithUser) { return this.ops.riderProfile(this.check(req)); }
   @Get('history')
   history(@Req() req: RequestWithUser) { return this.ops.riderDeliveryHistory(this.check(req)); }
   @Get('orders/available')
