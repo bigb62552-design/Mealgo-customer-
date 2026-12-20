@@ -17,7 +17,7 @@ class _CheckoutScreenState extends State<CheckoutScreen>{
    final response=await api.createOrder(branchId:cart.branchIds.single,items:cart.meals.map((m)=>{'mealId':m.id,'quantity':cart.quantity(m)}).toList(),
     deliveryAddress:{'recipientName':name.text.trim(),'recipientPhone':phone.text.trim(),'addressText':address.text.trim(),'landmark':landmark.text.trim()},customerNote:note.text);
    final data=response['data'] as Map<String,dynamic>;final order=data['order'] as Map<String,dynamic>;cart.clear();if(!mounted)return;
-   await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Order received'),content:Text('Order \u0024{order['orderNumber']} imepokelewa. Hali: \u0024{order['status']}.'),actions:[TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Done'))]));
+   await showDialog<void>(context:context,builder:(context)=>AlertDialog(title:const Text('Order received'),content:Text('Order ${order['orderNumber']} imepokelewa. Hali: ${order['status']}.'),actions:[TextButton(onPressed:()=>Navigator.of(context).pop(),child:const Text('Done'))]));
    if(mounted)Navigator.of(context).popUntil((route)=>route.isFirst);
   }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}
   finally{if(mounted)setState(()=>submitting=false);}
@@ -32,8 +32,8 @@ class _CheckoutScreenState extends State<CheckoutScreen>{
   const SizedBox(height:18),const Text('Payment method',style:TextStyle(fontWeight:FontWeight.bold)),
   const ListTile(leading:Icon(Icons.payments_outlined),title:Text('Cash on delivery'),subtitle:Text('Mobile money payments will be enabled after provider and settlement setup.')),
   const Divider(),
-  ...widget.cartStore.meals.map((m)=>ListTile(title:Text(m.name),subtitle:Text('Qty \u0024{widget.cartStore.quantity(m)}'),trailing:Text('TSh \u0024{m.price*widget.cartStore.quantity(m)}'))),
-  ListTile(title:const Text('Subtotal (server confirms final price)'),trailing:Text('TSh \u0024{widget.cartStore.total}',style:const TextStyle(fontWeight:FontWeight.w900))),
+  ...widget.cartStore.meals.map((m)=>ListTile(title:Text(m.name),subtitle:Text('Qty ${widget.cartStore.quantity(m)}'),trailing:Text('TSh ${m.price*widget.cartStore.quantity(m)}'))),
+  ListTile(title:const Text('Subtotal (server confirms final price)'),trailing:Text('TSh ${widget.cartStore.total}',style:const TextStyle(fontWeight:FontWeight.w900))),
   const SizedBox(height:12),FilledButton(onPressed:submitting?null:placeOrder,child:Text(submitting?'Placing order…':'Place order')),
  ]));
 }
