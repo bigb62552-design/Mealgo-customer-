@@ -205,3 +205,13 @@ test('admin finance summary reports delivered gross volume without labelling it 
   assert.match(calls[0].sql,/status = 'delivered'/);
   assert.match(calls[0].sql,/SUM\(total_tzs\)/);
 });
+
+
+test('rider profile returns only the authenticated rider profile', async () => {
+  const calls=[];
+  const service=new OperationsService({async query(sql,params=[]){calls.push({sql,params});return [{id:'rider-1',fullName:'Rider One',verificationStatus:'approved',isAvailable:true}];}});
+  const result=await service.riderProfile({id:'rider-1',role:'rider'});
+  assert.equal(result.data.verificationStatus,'approved');
+  assert.deepEqual(calls[0].params,['rider-1']);
+  assert.match(calls[0].sql,/account.id = \$1 AND account.role = 'rider'/);
+});
