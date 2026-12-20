@@ -14,6 +14,7 @@ class CustomerAuthApi {
  Future<Map<String,dynamic>> verifyOtp({required String challengeId,required String code,String? fullName})async{
   final result=await _send('/auth/otp/verify',{'challengeId':challengeId,'code':code,if(fullName!=null&&fullName.trim().isNotEmpty)'fullName':fullName.trim()});
   final data=result['data'];if(data is! Map<String,dynamic>||data['accessToken'] is! String)throw const FormatException('Access token missing');
+  final account=data['account'];if(account is! Map<String,dynamic>||account['role']!='customer')throw Exception('This account is not a customer account. Use the correct MealGo app.');
   await _storage.write(key:_tokenKey,value:data['accessToken'] as String);return data;
  }
  Future<Map<String,dynamic>> _send(String path,Map<String,dynamic> body)async{
