@@ -16,7 +16,6 @@ class _PackagingRequestScreenState extends State<PackagingRequestScreen>{
  @override void initState(){super.initState();load();}
  @override void dispose(){noteController.dispose();super.dispose();}
  Future<void> load()async{
-  setState(()=>{});
   setState(()=>loading=true);error=null;
   try{
    final values=await Future.wait([MerchantApi.instance.packagingRequests(),MerchantApi.instance.branches()]);
