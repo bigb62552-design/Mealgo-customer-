@@ -43,11 +43,12 @@ class MerchantApi {
 
   Future<Map<String,dynamic>> createPackagingRequest({
     required int paperBagsQty, required int mealBoxesQty,
-    required int drinkCupsQty, String? merchantNote,
+    required int drinkCupsQty, String? merchantNote, String? branchId,
   }) async => _post('/merchant/me/packaging-requests', {
     'paperBagsQty': paperBagsQty,
     'mealBoxesQty': mealBoxesQty,
     'drinkCupsQty': drinkCupsQty,
+    if (branchId != null && branchId.isNotEmpty) 'branchId': branchId,
     if (merchantNote != null && merchantNote.trim().isNotEmpty) 'merchantNote': merchantNote.trim(),
   });
 
