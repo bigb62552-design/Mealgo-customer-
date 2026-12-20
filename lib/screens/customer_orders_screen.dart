@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/customer_order.dart';
@@ -107,6 +108,17 @@ class CustomerOrderDetailScreen extends StatelessWidget {
               children: [
                 Text(detail.summary.orderNumber, style: Theme.of(context).textTheme.headlineSmall),
                 Text('${detail.summary.merchantName} • ${detail.summary.status.replaceAll('_', ' ')}'),
+                if (['rider_assigned','picked_up','delivered'].contains(detail.summary.status)) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => CustomerOrderTrackingScreen(api: api, orderId: orderId),
+                    )),
+                    icon: const Icon(Icons.location_searching),
+                    label: const Text('Track delivery'),
+                  ),
+                ],
+
                 const SizedBox(height: 18),
                 const Text('Delivery address', style: TextStyle(fontWeight: FontWeight.w800)),
                 Text('${detail.deliveryAddress['addressText'] ?? 'Address unavailable'}'),
@@ -158,4 +170,54 @@ class _TotalRow extends StatelessWidget {
           ],
         ),
       );
+}
+
+class CustomerOrderTrackingScreen extends StatefulWidget {
+  const CustomerOrderTrackingScreen({super.key, required this.api, required this.orderId});
+  final CustomerOrdersApi api;
+  final String orderId;
+  @override State<CustomerOrderTrackingScreen> createState() => _CustomerOrderTrackingScreenState();
+}
+class _CustomerOrderTrackingScreenState extends State<CustomerOrderTrackingScreen> {
+  Map<String,dynamic>? tracking;
+  String? error;
+  bool loading=true;
+  Timer? timer;
+  @override void initState(){super.initState();refresh();timer=Timer.periodic(const Duration(seconds:15),(_)=>refresh());}
+  @override void dispose(){timer?.cancel();super.dispose();}
+  Future<void> refresh()async{
+    try{
+      final value=await widget.api.fetchTracking(widget.orderId);
+      if(mounted)setState((){tracking=value;error=null;loading=false;});
+      if(value['status']=='delivered')timer?.cancel();
+    }catch(e){if(mounted)setState((){error=e.toString();loading=false;});}
+  }
+  @override Widget build(BuildContext context){
+    final latitude=tracking?['latitude'];final longitude=tracking?['longitude'];
+    final hasLocation=latitude is num&&longitude is num;
+    return Scaffold(
+      appBar:AppBar(title:const Text('Live delivery tracking'),actions:[IconButton(onPressed:refresh,icon:const Icon(Icons.refresh))]),
+      body:ListView(padding:const EdgeInsets.all(18),children:[
+        const Text('Delivery progress',style:TextStyle(fontSize:23,fontWeight:FontWeight.w900)),
+        const SizedBox(height:12),
+        if(loading)const Center(child:CircularProgressIndicator()),
+        if(error!=null)Card(child:ListTile(title:Text(error!),trailing:TextButton(onPressed:refresh,child:const Text('Retry')))),
+        if(tracking!=null)...[
+          Card(child:ListTile(leading:const Icon(Icons.local_shipping_outlined),title:Text('${tracking!['status']}'.replaceAll('_',' ').toUpperCase()),subtitle:const Text('Automatically refreshes every 15 seconds while this screen is open.'))),
+          if(hasLocation)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            const Text('Latest rider location',style:TextStyle(fontWeight:FontWeight.bold)),
+            const SizedBox(height:8),
+            Text('Latitude: ${latitude.toStringAsFixed(6)}'),
+            Text('Longitude: ${longitude.toStringAsFixed(6)}'),
+            Text('Accuracy: ${tracking!['accuracyMeters']??'Not reported'} m'),
+            Text('Updated: ${tracking!['recordedAt']??'Unknown'}'),
+            const SizedBox(height:8),
+            const Text('Location is provided by the rider device. A visual map and ETA will be added with the maps integration.'),
+          ]))),
+          if(!hasLocation&&tracking!['status']!='delivered')const Card(child:ListTile(leading:Icon(Icons.location_searching),title:Text('Waiting for rider location'),subtitle:Text('The rider has been assigned. Their location will appear when the Rider app sends its next update.'))),
+          if(tracking!['status']=='delivered')const Card(child:ListTile(leading:Icon(Icons.check_circle,color:Colors.green),title:Text('Delivered'),subtitle:Text('This order has been completed.'))),
+        ],
+      ]),
+    );
+  }
 }

@@ -70,6 +70,14 @@ class CustomerOrdersApi {
     return CustomerOrderDetail.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+
+  Future<Map<String, dynamic>> fetchTracking(String orderId) async {
+    final body = await _get('/customers/me/orders/${Uri.encodeComponent(orderId)}/tracking');
+    final data = body['data'];
+    if (data is! Map<String, dynamic>) throw const FormatException('Tracking data is missing');
+    return data;
+  }
+
   Future<Map<String, dynamic>> _get(String path, [Map<String, String>? query]) async {
     final uri = Uri.parse('$_baseUrl$path').replace(queryParameters: query);
     final response = await _client.get(uri, headers: {
