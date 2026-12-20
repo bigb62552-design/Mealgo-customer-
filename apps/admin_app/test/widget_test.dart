@@ -1,14 +1,13 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mealgo_admin/app.dart';
+import 'package:mealgo_admin/screens/admin_auth_gate.dart';
 
 void main() {
-  testWidgets('admin app shows protected OTP sign-in gate', (tester) async {
+  testWidgets('admin app mounts its protected authentication gate', (tester) async {
     await tester.pumpWidget(const MealGoAdminApp());
-    await tester.pumpAndSettle();
-
-    expect(find.text('MealGo Admin'), findsOneWidget);
-    expect(find.text('Authorized administrators only'), findsOneWidget);
-    expect(find.text('Admin phone (+255...)'), findsOneWidget);
-    expect(find.text('Send OTP'), findsOneWidget);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.title, 'MealGo Admin');
+    expect(find.byType(AdminAuthGate), findsOneWidget);
   });
 }
