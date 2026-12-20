@@ -44,6 +44,11 @@ class MerchantApi {
   Future<Map<String,dynamic>> updateOrder(String id, String action) async =>
       _patch('/merchant/me/orders/$id/$action');
 
+  Future<List<Map<String,dynamic>>> branches() async {
+    final body = await _get('/merchant/branches');
+    return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
+  }
+
   Future<List<Map<String,dynamic>>> meals() async {
     final body = await _get('/merchant/meals');
     return ((body['data'] as List?) ?? []).cast<Map<String,dynamic>>();
