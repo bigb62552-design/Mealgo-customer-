@@ -65,6 +65,11 @@ Every status update automatically inserts a row into `order_status_history`. The
 - POST /rider/orders/{orderId}/deliver — delivery PIN verification is server-side.
 - POST /rider/location — authenticated, rate-limited location update for an active delivery.
 
+## Admin verification
+- GET /admin/me/verifications/pending — returns pending merchant and rider applications for the authenticated admin.
+- PATCH /admin/me/merchants/{merchantId}/verification — approve, reject or return to pending.
+- PATCH /admin/me/riders/{riderId}/verification — approve, reject or return to pending.
+
 ## Payment
 - POST /orders/{orderId}/payments — creates a payment attempt and returns provider instructions/reference.
 - GET /payments/{paymentId}
