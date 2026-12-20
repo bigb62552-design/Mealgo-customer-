@@ -168,7 +168,7 @@ export class OperationsService {
         throw new BadRequestException('Each weekday 0–6 must appear exactly once');
       }
       seen.add(item.weekday);
-      if (typeof item.isClosed !== 'boolean' || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.opensAt) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.closesAt)) {
+      if (typeof item.isClosed !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.opensAt) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.closesAt)) {
         throw new BadRequestException('Opening and closing times must use HH:mm');
       }
       if (!item.isClosed && item.opensAt === item.closesAt) throw new BadRequestException('Opening and closing times cannot be equal');
