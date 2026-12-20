@@ -76,8 +76,7 @@ export class OperationsService {
     if (!profile[0]) throw new ForbiddenException('Approved and available rider profile required');
     return { data: await this.db.query(
       `SELECT o.id, o.order_number AS "orderNumber", o.status, o.total_tzs AS "totalTzs",
-              b.name AS "branchName", b.address_text AS "pickupAddress",
-              o.delivery_address_snapshot AS "deliveryAddress"
+              b.name AS "branchName", b.address_text AS "pickupAddress"
        FROM orders o JOIN merchant_branches b ON b.id = o.branch_id
        WHERE o.status = 'ready_for_pickup'
        ORDER BY o.created_at ASC LIMIT 50`,
