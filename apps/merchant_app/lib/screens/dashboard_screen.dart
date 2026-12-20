@@ -43,10 +43,33 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     return RefreshIndicator(onRefresh:()async{setState(()=>_meals=MerchantApi.instance.meals());await _meals;},child:ListView(padding:const EdgeInsets.all(16),children:[
       _hero('YOUR FOOD CATALOG','Manage your menu.','Update prices and availability for your meals.'),
       const SizedBox(height:14),Row(children:[Expanded(child:_metric('Menu items','${rows.length}',Icons.fastfood)),const SizedBox(width:10),Expanded(child:_metric('Available','${rows.where((m)=>m['isAvailable']==true).length}',Icons.check_circle_outline))]),
-      const SizedBox(height:16),...rows.map((m)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:coral.withOpacity(.12),child:const Icon(Icons.restaurant,color:coral)),title:Text(m['name']?.toString()??'Meal',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['branchName']??'Branch'} • TSh ${m['priceTzs']??0}'),onTap:()=>_editMeal(m),trailing:Switch(value:m['isAvailable']==true,activeColor:coral,onChanged:(v)async{try{await MerchantApi.instance.setMealAvailability(m['id'].toString(),v);if(mounted)setState(()=>_meals=MerchantApi.instance.meals());}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}})))),
+      const SizedBox(height:16),FilledButton.icon(onPressed:_createMeal,icon:const Icon(Icons.add),label:const Text('Add menu item')),const SizedBox(height:8),...rows.map((m)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:coral.withOpacity(.12),child:const Icon(Icons.restaurant,color:coral)),title:Text(m['name']?.toString()??'Meal',style:const TextStyle(fontWeight:FontWeight.w800)),subtitle:Text('${m['branchName']??'Branch'} • TSh ${m['priceTzs']??0}'),onTap:()=>_editMeal(m),trailing:Switch(value:m['isAvailable']==true,activeColor:coral,onChanged:(v)async{try{await MerchantApi.instance.setMealAvailability(m['id'].toString(),v);if(mounted)setState(()=>_meals=MerchantApi.instance.meals());}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));}})))),
       if(rows.isEmpty)const Padding(padding:EdgeInsets.all(24),child:Text('Your menu is empty. Menu items will appear here once they are added to your branch.',textAlign:TextAlign.center))
     ]));
   });
+
+  Future<void> _createMeal() async {
+    final branches=await MerchantApi.instance.branches();
+    if(!mounted)return;
+    if(branches.isEmpty){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('No merchant branch is available for this account yet.')));return;}
+    final name=TextEditingController(), price=TextEditingController(), description=TextEditingController();
+    String branchId=branches.first['id'].toString();
+    final saved=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
+      title:const Text('Add menu item'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(value:branchId,decoration:const InputDecoration(labelText:'Branch'),items:branches.map((b)=>DropdownMenuItem<String>(value:b['id'].toString(),child:Text(b['name'].toString()))).toList(),onChanged:(v){if(v!=null)setDialog(()=>branchId=v);}),
+        TextField(controller:name,decoration:const InputDecoration(labelText:'Meal name')),
+        TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Price (TZS)')),
+        TextField(controller:description,maxLines:3,decoration:const InputDecoration(labelText:'Description')),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Create'))],
+    )));
+    if(saved!=true)return;
+    try {
+      await MerchantApi.instance.createMeal(branchId:branchId,name:name.text.trim(),priceTzs:int.parse(price.text.trim()),description:description.text.trim());
+      if(mounted)setState(()=>_meals=MerchantApi.instance.meals());
+    } catch(e) { if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString()))); }
+  }
 
   Future<void> _editMeal(Map<String,dynamic> meal) async {
     final name=TextEditingController(text:meal['name']?.toString()??'');
