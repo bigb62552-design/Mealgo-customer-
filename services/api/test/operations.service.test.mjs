@@ -40,3 +40,20 @@ test('customer tracking query is scoped to the order owner', async () => {
   assert.deepEqual(calls[0].params, ['11111111-1111-4111-8111-111111111111', 'customer-1']);
   assert.match(calls[0].sql, /o.customer_id = \$2/);
 });
+
+test('admin pending verification queue returns only pending merchants and riders', async () => {
+  const calls = [];
+  const service = new OperationsService({
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      if (sql.includes('FROM merchants')) return [{ id: 'merchant-1', displayName: 'Test Kitchen' }];
+      if (sql.includes('FROM rider_profiles')) return [{ id: 'rider-1', fullName: 'Test Rider' }];
+      throw new Error('Unexpected query');
+    },
+  });
+  const result = await service.adminPendingVerifications();
+  assert.equal(result.data.merchants[0].id, 'merchant-1');
+  assert.equal(result.data.riders[0].id, 'rider-1');
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.sql.includes("verification_status = 'pending'")));
+});
