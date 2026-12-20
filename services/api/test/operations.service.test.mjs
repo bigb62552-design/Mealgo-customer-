@@ -244,3 +244,39 @@ test('admin audit log list uses a bounded limit and newest-first ordering', asyn
   assert.deepEqual(calls[0].params,[100]);
   assert.match(calls[0].sql,/ORDER BY log.created_at DESC/);
 });
+
+
+test('merchant branch hours require seven unique weekdays', async () => {
+  const service = new OperationsService({ async transaction() { throw new Error('Database must not be called'); } });
+  const user = { id: 'owner-1', role: 'merchant' };
+  const branchId = '11111111-1111-4111-8111-111111111111';
+  await assert.rejects(service.updateMerchantBranchHours(user, branchId, []), /seven weekdays/);
+  const duplicate = Array.from({ length: 7 }, (_, i) => ({
+    weekday: i === 6 ? 5 : i, opensAt: '08:00', closesAt: '22:00', isClosed: false,
+  }));
+  await assert.rejects(service.updateMerchantBranchHours(user, branchId, duplicate), /weekday 0–6/);
+});
+
+test('merchant branch hours replace the schedule only for an owned branch', async () => {
+  const statements = [];
+  const service = new OperationsService({
+    async transaction(work) {
+      return work({
+        async query(sql, params = []) {
+          statements.push({ sql, params });
+          if (sql.includes('SELECT branch.id')) return { rows: [{ id: 'branch-1' }] };
+          return { rows: [] };
+        },
+      });
+    },
+  });
+  const hours = Array.from({ length: 7 }, (_, weekday) => ({
+    weekday, opensAt: '08:00', closesAt: '22:00', isClosed: weekday === 0,
+  }));
+  const result = await service.updateMerchantBranchHours(
+    { id: 'owner-1', role: 'merchant' }, '11111111-1111-4111-8111-111111111111', hours,
+  );
+  assert.equal(result.data.hours.length, 7);
+  assert.equal(statements.filter((entry) => entry.sql.includes('INSERT INTO merchant_branch_hours')).length, 7);
+  assert.ok(statements.some((entry) => entry.sql.includes('DELETE FROM merchant_branch_hours')));
+});
