@@ -28,7 +28,7 @@ async function main() {
 
     const dir = path.join(__dirname, 'database', 'migrations');
     const files = fs.readdirSync(dir)
-      .filter((name) => /^\\d{3}_.+\\.sql$/.test(name))
+      .filter((name) => /^\d{3}_.+\.sql$/.test(name))
       .sort();
 
     if (files.length !== 9) {
