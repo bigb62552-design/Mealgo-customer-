@@ -1,0 +1,15 @@
+.git
+.github
+apps
+services
+database
+build
+.dart_tool
+.idea
+.vscode
+android
+ios
+macos
+windows
+linux
+coverage
