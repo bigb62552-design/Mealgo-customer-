@@ -30,6 +30,11 @@ export class OrdersController {
     return this.orders.listForCustomer(this.customerId(request), query.page, query.limit);
   }
 
+  @Post(':orderId/cancel')
+  cancel(@Req() request: CustomerRequest, @Param('orderId') orderId: string) {
+    return this.orders.cancelForCustomer(this.customerId(request), orderId);
+  }
+
   @Get(':orderId')
   detail(@Req() request: CustomerRequest, @Param('orderId') orderId: string) {
     return this.orders.getForCustomer(this.customerId(request), orderId);
