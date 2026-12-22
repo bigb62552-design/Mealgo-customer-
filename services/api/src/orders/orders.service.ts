@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes, randomInt, randomUUID, scryptSync } from 'node:crypto';
 import { DatabaseService } from '../database/database.service';
 import { CreateCustomerOrderDto } from './create-order.dto';
@@ -144,4 +144,31 @@ export class OrdersService {
     ]);
     return { data: { order: orders[0], items, statusHistory } };
   }
+
+  async cancelForCustomer(customerId: string, orderId: string) {
+    if (!UUID_PATTERN.test(orderId)) throw new NotFoundException('Order not found');
+
+    return this.db.transaction(async (client) => {
+      await client.query("SELECT set_config('mealgo.actor_id', $1, true)", [customerId]);
+      const result = await client.query<{ id: string; status: string }>(
+        'SELECT id, status FROM orders WHERE id = $1::uuid AND customer_id = $2 FOR UPDATE',
+        [orderId, customerId],
+      );
+      const order = result.rows[0];
+      if (!order) throw new NotFoundException('Order not found');
+
+      // Customers may cancel only before the merchant starts preparing the order.
+      if (!['pending_confirmation', 'confirmed'].includes(order.status)) {
+        throw new ConflictException('This order can no longer be cancelled');
+      }
+
+      const updated = await client.query(
+        "UPDATE orders SET status = 'cancelled' WHERE id = $1::uuid " +
+        'RETURNING id, order_number AS "orderNumber", status, updated_at AS "updatedAt"',
+        [orderId],
+      );
+      return { data: { order: updated.rows[0], cancellation: 'cancelled' } };
+    });
+  }
+
 }
