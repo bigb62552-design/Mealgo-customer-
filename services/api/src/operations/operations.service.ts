@@ -545,6 +545,56 @@ export class OperationsService {
     ) };
   }
 
+  async adminOrderDetail(orderId: string) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+      throw new NotFoundException('Order not found');
+    }
+    const orders = await this.db.query(
+      `SELECT o.id, o.order_number AS "orderNumber", o.status,
+              o.delivery_address_snapshot AS "deliveryAddress",
+              o.subtotal_tzs AS "subtotalTzs", o.delivery_fee_tzs AS "deliveryFeeTzs",
+              o.discount_tzs AS "discountTzs", o.tax_tzs AS "taxTzs",
+              o.total_tzs AS "totalTzs", o.customer_note AS "customerNote",
+              o.scheduled_for AS "scheduledFor", o.created_at AS "createdAt",
+              o.updated_at AS "updatedAt",
+              customer.full_name AS "customerName", customer.phone_e164 AS "customerPhone",
+              merchant.display_name AS "merchantName", branch.name AS "branchName",
+              rider.full_name AS "riderName", rider.phone_e164 AS "riderPhone"
+       FROM orders o
+       JOIN accounts customer ON customer.id = o.customer_id
+       JOIN merchant_branches branch ON branch.id = o.branch_id
+       JOIN merchants merchant ON merchant.id = branch.merchant_id
+       LEFT JOIN accounts rider ON rider.id = o.rider_id
+       WHERE o.id = $1::uuid`,
+      [orderId],
+    );
+    if (!orders[0]) throw new NotFoundException('Order not found');
+    const [items, statusHistory, payments] = await Promise.all([
+      this.db.query(
+        `SELECT id, meal_name_snapshot AS "mealName",
+                unit_price_tzs AS "unitPriceTzs", quantity,
+                line_total_tzs AS "lineTotalTzs"
+         FROM order_items WHERE order_id = $1 ORDER BY id ASC`,
+        [orderId],
+      ),
+      this.db.query(
+        `SELECT old_status AS "oldStatus", new_status AS "newStatus",
+                note, created_at AS "createdAt"
+         FROM order_status_history WHERE order_id = $1
+         ORDER BY created_at ASC, id ASC`,
+        [orderId],
+      ),
+      this.db.query(
+        `SELECT id, method, status, amount_tzs AS "amountTzs",
+                provider, provider_reference AS "providerReference",
+                paid_at AS "paidAt", created_at AS "createdAt"
+         FROM payments WHERE order_id = $1 ORDER BY created_at DESC`,
+        [orderId],
+      ),
+    ]);
+    return { data: { order: orders[0], items, statusHistory, payments } };
+  }
+
   async adminPendingVerifications() {
     const [merchants, riders] = await Promise.all([
       this.db.query(

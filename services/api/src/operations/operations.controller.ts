@@ -150,6 +150,12 @@ export class AdminOperationsController {
   overview(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOverview(); }
   @Get('orders')
   orders(@Req() req: RequestWithUser) { this.check(req); return this.ops.adminOrders(); }
+  @Get('orders/:orderId')
+  orderDetail(@Req() req: RequestWithUser, @Param('orderId') id: string) {
+    this.check(req);
+    return this.ops.adminOrderDetail(id);
+  }
+
   @Get('verifications/pending')
   pendingVerifications(@Req() req: RequestWithUser) {
     this.check(req);
